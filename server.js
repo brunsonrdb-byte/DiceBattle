@@ -61,6 +61,14 @@ function pushChat(room, sender, text) {
   if (!msg) return;
   room.chat.push({ sender, text: msg, t: Date.now() });
   if (room.chat.length > 30) room.chat.shift();
+} 
+function listRoomsSummary() {
+  return Array.from(rooms.values()).map(r => ({
+    code: r.code,
+    started: r.started,
+    players: r.players.length,
+    connected: r.players.filter(p => p.connected).length
+  }));
 }
 
 function broadcastRoom(room) {
@@ -78,7 +86,8 @@ function broadcastRoom(room) {
     })),
     currentTurnId: room.started ? room.turnOrder[room.currentTurnIdx] : null,
     pendingAttack: room.pendingAttack,
-    chat: room.chat
+    chat: room.chat,
+    lobbies: listRoomsSummary()
   });
 }
 
@@ -141,6 +150,7 @@ function removePlayerAndSplitHp(room, token, reason) {
 }
 
 io.on('connection', (socket) => {
+  socket.emit('lobby_list', listRoomsSummary());
   let currentRoomCode = null;
   let currentToken = null;
 
