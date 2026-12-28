@@ -1052,7 +1052,17 @@
       socket.emit('chat', { roomCode: currentRoom, token, text });
       if (els.chatInput) els.chatInput.value = '';
     });
+    socket.on('attack_roll_result', (result) => {
+      if (!waitingForAttackRoll) return;
 
+      waitingForAttackRoll = false;
+
+      const attackWheel = document.getElementById('w-atk');
+
+      spinNumber(attackWheel, result.rawRoll, () => {
+        isRollingAnim = false;
+      });
+    });
     socket.on('connect', () => {
       const savedRoom = sessionStorage.getItem(STORAGE_ROOM_KEY);
       const savedToken = sessionStorage.getItem(STORAGE_TOKEN_KEY);
