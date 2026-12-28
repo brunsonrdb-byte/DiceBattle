@@ -9,10 +9,12 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
+const SLEEP_GRACE_MS = 10 * 60 * 1000; // 10 minutes before expiring an all-offline room
 
 app.use(express.static(path.join(__dirname, 'public')));
 
 const rooms = new Map();
+const roomTimers = new Map();
 
 function normalizeCode(raw) {
   return String(raw || '')
@@ -37,6 +39,14 @@ function pushChat(room, sender, text) {
   }
 }
 
+function clearRoomTimer(code) {
+  const timer = roomTimers.get(code);
+  if (timer) {
+    clearTimeout(timer);
+    roomTimers.delete(code);
+  }
+}
+
 function getOrCreateRoom(rawCode) {
   const code = normalizeCode(rawCode);
   if (!code) return null;
@@ -51,19 +61,21 @@ function getOrCreateRoom(rawCode) {
       chat: []
     });
   }
+  clearRoomTimer(code);
   return rooms.get(code);
 }
 
 function listRoomsSummary() {
   const list = [];
   for (const [code, room] of rooms.entries()) {
+    if (room.players.length === 0) continue;
     const connected = room.players.filter(p => p.connected).length;
-    if (room.players.length === 0 || connected === 0) continue;
     list.push({
       code,
       players: room.players.length,
       connected,
-      started: room.started
+      started: room.started,
+      sleeping: connected === 0
     });
   }
   list.sort((a, b) => a.code.localeCompare(b.code));
@@ -106,14 +118,45 @@ function getAlivePlayers(room) {
   return room.players.filter(p => p.connected && p.alive && p.hp > 0);
 }
 
-function cleanupEmptyRoom(code) {
+function scheduleEmptyRoomCleanup(code) {
   const room = rooms.get(code);
   if (!room) return;
   const connectedCount = room.players.filter(p => p.connected).length;
-  if (room.players.length === 0 || connectedCount === 0) {
-    rooms.delete(code);
-    io.emit('lobby_list', listRoomsSummary());
+  if (connectedCount > 0) {
+    clearRoomTimer(code);
+    return;
   }
+  if (roomTimers.has(code)) return;
+
+  const timer = setTimeout(() => {
+    roomTimers.delete(code);
+    const current = rooms.get(code);
+    if (!current) return;
+    if (current.players.filter(p => p.connected).length === 0) {
+      rooms.delete(code);
+      io.to(code).emit('room_closed', { roomCode: code, reason: 'expired' });
+      io.emit('lobby_list', listRoomsSummary());
+    }
+  }, SLEEP_GRACE_MS);
+
+  roomTimers.set(code, timer);
+}
+
+function markPlayerOffline(code, { token, socketId } = {}) {
+  const room = rooms.get(code);
+  if (!room) return null;
+
+  const player = room.players.find(p =>
+    (token && p.token === token) || (socketId && p.socketId === socketId)
+  );
+  if (!player) return null;
+
+  player.connected = false;
+  player.socketId = null;
+  pushChat(room, 'SYS', `${player.pid} went to sleep (state preserved).`);
+  broadcastRoom(room);
+  scheduleEmptyRoomCleanup(code);
+  return player;
 }
 
 function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', silent = false) {
@@ -127,14 +170,20 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
 
   const [removed] = room.players.splice(idx, 1);
 
-  if (room.pendingAttack && (room.pendingAttack.attackerToken === removed.token || room.pendingAttack.targetToken === removed.token)) {
+  if (
+    room.pendingAttack &&
+    (room.pendingAttack.attackerToken === removed.token || room.pendingAttack.targetToken === removed.token)
+  ) {
     room.pendingAttack = null;
   }
 
-  const remainingConnected = room.players.filter(p => p.connected);
+  const remainingPlayers = room.players;
+  const remainingConnected = remainingPlayers.filter(p => p.connected);
 
-  if (remainingConnected.length === 0) {
+  if (remainingPlayers.length === 0) {
+    clearRoomTimer(code);
     rooms.delete(code);
+    io.to(code).emit('room_closed', { roomCode: code, reason: 'empty' });
     io.to(code).emit('state', {
       roomCode: code,
       started: false,
@@ -148,7 +197,7 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
     return removed;
   }
 
-  if (room.started && remainingConnected.length < 2) {
+  if (room.started && remainingPlayers.length < 2) {
     room.started = false;
     room.currentTurnId = null;
     room.pendingAttack = null;
@@ -165,6 +214,12 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
       const alive = getAlivePlayers(room);
       room.currentTurnId = alive.length ? alive[0].token : null;
     }
+  }
+
+  if (remainingConnected.length === 0) {
+    scheduleEmptyRoomCleanup(code);
+  } else {
+    clearRoomTimer(code);
   }
 
   broadcastRoom(room);
@@ -199,7 +254,6 @@ function handleJoin(socket, payload = {}) {
     ? payload.token.trim().slice(0, 32)
     : makeToken();
 
-  // Leave any prior Socket.IO rooms except own id
   for (const r of socket.rooms) {
     if (r !== socket.id && r !== code) {
       socket.leave(r);
@@ -241,6 +295,8 @@ function handleJoin(socket, payload = {}) {
 
   if (isNew) {
     pushChat(room, 'SYS', `${player.pid} joined ${code}.`);
+  } else {
+    pushChat(room, 'SYS', `${player.pid} reconnected to ${code}.`);
   }
 
   broadcastRoom(room);
@@ -388,13 +444,11 @@ io.on('connection', (socket) => {
     const code = socket.data.roomCode;
     const token = socket.data.token;
     if (code) {
-      removePlayerFromRoom(code, { token, socketId: socket.id }, 'disconnected');
-      cleanupEmptyRoom(code);
+      markPlayerOffline(code, { token, socketId: socket.id });
     } else {
       for (const [roomCode, room] of rooms.entries()) {
         if (room.players.some(p => p.socketId === socket.id)) {
-          removePlayerFromRoom(roomCode, { socketId: socket.id }, 'disconnected');
-          cleanupEmptyRoom(roomCode);
+          markPlayerOffline(roomCode, { socketId: socket.id });
         }
       }
     }
