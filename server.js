@@ -24,6 +24,15 @@ function normalizeCode(raw) {
     .slice(0, 20);
 }
 
+function normalizeHandle(raw, fallback = '') {
+  const cleaned = String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]/g, '')
+    .slice(0, 3);
+  return cleaned || fallback;
+}
+
 function makeToken() {
   return crypto.randomBytes(8).toString('hex');
 }
@@ -75,6 +84,7 @@ function listRoomsSummary() {
       players: room.players.length,
       connected,
       started: room.started,
+      locked: room.started,
       sleeping: connected === 0
     });
   }
@@ -86,11 +96,13 @@ function serializeRoom(room) {
   return {
     roomCode: room.code,
     started: room.started,
+    locked: room.started,
     currentTurnId: room.currentTurnId,
     pendingAttack: room.pendingAttack,
     players: room.players.map(p => ({
       token: p.token,
       pid: p.pid,
+      handle: p.handle || p.pid,
       hp: p.hp,
       alive: p.alive,
       atkPenalty: p.atkPenalty,
@@ -118,6 +130,23 @@ function nextPid(room) {
 
 function getAlivePlayers(room) {
   return room.players.filter(p => p.connected && p.alive && p.hp > 0);
+}
+
+function getNextTurnToken(room, anchorToken) {
+  const alive = getAlivePlayers(room);
+  if (!alive.length) return null;
+  if (!anchorToken) return alive[0].token;
+
+  const anchorIdx = room.players.findIndex(p => p.token === anchorToken);
+  if (anchorIdx === -1) return alive[0].token;
+
+  for (let offset = 1; offset <= room.players.length; offset += 1) {
+    const candidate = room.players[(anchorIdx + offset) % room.players.length];
+    if (candidate && candidate.connected && candidate.alive && candidate.hp > 0) {
+      return candidate.token;
+    }
+  }
+  return alive[0].token;
 }
 
 function scheduleEmptyRoomCleanup(code) {
@@ -155,7 +184,30 @@ function markPlayerOffline(code, { token, socketId } = {}) {
 
   player.connected = false;
   player.socketId = null;
-  pushChat(room, 'SYS', `${player.pid} went to sleep (state preserved).`);
+
+  let clearedPending = false;
+  if (
+    room.pendingAttack &&
+    (room.pendingAttack.attackerToken === player.token || room.pendingAttack.targetToken === player.token)
+  ) {
+    const anchor = room.pendingAttack.attackerToken;
+    room.pendingAttack = null;
+    clearedPending = true;
+    if (room.started) {
+      room.currentTurnId = getNextTurnToken(room, anchor);
+    }
+  } else if (room.started && room.currentTurnId === player.token) {
+    room.currentTurnId = getNextTurnToken(room, player.token);
+  }
+
+  const label = player.handle || player.pid;
+  pushChat(
+    room,
+    'SYS',
+    clearedPending
+      ? `${label} went to sleep; pending attack canceled and turn rotated.`
+      : `${label} went to sleep (state preserved).`
+  );
   broadcastRoom(room);
   scheduleEmptyRoomCleanup(code);
   return player;
@@ -169,6 +221,11 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
     (token && p.token === token) || (socketId && p.socketId === socketId)
   );
   if (idx === -1) return null;
+
+  const prevAnchorToken =
+    room.pendingAttack?.attackerToken ||
+    room.players[(idx + 1) % room.players.length]?.token ||
+    null;
 
   const [removed] = room.players.splice(idx, 1);
 
@@ -189,6 +246,7 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
     io.to(code).emit('state', {
       roomCode: code,
       started: false,
+      locked: false,
       currentTurnId: null,
       pendingAttack: null,
       players: [],
@@ -199,7 +257,9 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
     return removed;
   }
 
-  if (room.started && remainingPlayers.length < 2) {
+  const removedLabel = removed.handle || removed.pid;
+
+  if (room.started && remainingConnected.length < 2) {
     room.started = false;
     room.currentTurnId = null;
     room.pendingAttack = null;
@@ -211,12 +271,11 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
       p.ready = false;
       p.initiative = null;
     }
-    pushChat(room, 'SYS', `${removed.pid} ${reason} ${code} — match ended, waiting for another player.`);
+    pushChat(room, 'SYS', `${removedLabel} ${reason} ${code} — match ended, lobby unlocked.`);
   } else if (!silent) {
-    pushChat(room, 'SYS', `${removed.pid} ${reason} ${code}.`);
-    if (room.started && room.currentTurnId === removed.token) {
-      const alive = getAlivePlayers(room);
-      room.currentTurnId = alive.length ? alive[0].token : null;
+    pushChat(room, 'SYS', `${removedLabel} ${reason} ${code}.`);
+    if (room.started && (room.currentTurnId === removed.token || !room.currentTurnId)) {
+      room.currentTurnId = getNextTurnToken(room, prevAnchorToken);
     }
   }
 
@@ -258,6 +317,15 @@ function handleJoin(socket, payload = {}) {
     ? payload.token.trim().slice(0, 32)
     : makeToken();
 
+  const existingRoom = rooms.get(code);
+  const existingPlayer = existingRoom?.players.find(p => p.token === cleanToken);
+
+  if (existingRoom?.started && !existingPlayer) {
+    socket.emit('error_msg', `Lobby ${code} is locked — initiative set and match in progress.`);
+    socket.emit('lobby_list', listRoomsSummary());
+    return;
+  }
+
   for (const r of socket.rooms) {
     if (r !== socket.id && r !== code) {
       socket.leave(r);
@@ -273,11 +341,14 @@ function handleJoin(socket, payload = {}) {
 
   let player = room.players.find(p => p.token === cleanToken);
   const isNew = !player;
+  const requestedHandle = normalizeHandle(payload.handle);
 
   if (isNew) {
+    const pid = nextPid(room);
     player = {
       token: cleanToken,
-      pid: nextPid(room),
+      pid,
+      handle: requestedHandle || pid,
       hp: 50,
       alive: true,
       atkPenalty: 0,
@@ -291,20 +362,45 @@ function handleJoin(socket, payload = {}) {
   } else {
     player.socketId = socket.id;
     player.connected = true;
+    if (requestedHandle && !room.started) {
+      player.handle = requestedHandle;
+    }
   }
 
   socket.emit('assigned_id', {
     token: player.token,
     pid: player.pid,
+    handle: player.handle,
     roomCode: code
   });
 
+  const label = player.handle || player.pid;
   if (isNew) {
-    pushChat(room, 'SYS', `${player.pid} joined ${code}.`);
+    pushChat(room, 'SYS', `${label} joined ${code}.`);
   } else {
-    pushChat(room, 'SYS', `${player.pid} reconnected to ${code}.`);
+    pushChat(room, 'SYS', `${label} reconnected to ${code}.`);
   }
 
+  broadcastRoom(room);
+}
+
+function handleSetHandle(socket, payload = {}) {
+  const code = normalizeCode(payload.roomCode || socket.data.roomCode);
+  const token = payload.token || socket.data.token;
+  const room = rooms.get(code);
+  if (!room || room.started) return;
+
+  const player = room.players.find(p => p.token === token);
+  if (!player) return;
+
+  const next = normalizeHandle(payload.handle, player.pid);
+  player.handle = next;
+  socket.emit('assigned_id', {
+    token: player.token,
+    pid: player.pid,
+    handle: player.handle,
+    roomCode: code
+  });
   broadcastRoom(room);
 }
 
@@ -328,10 +424,11 @@ function handleRollInitiative(socket, payload = {}) {
   const player = room.players.find(p => p.token === token && p.connected);
   if (!player) return;
 
+  const label = player.handle || player.pid;
   if (!player.ready) {
     player.initiative = rollD20();
     player.ready = true;
-    pushChat(room, 'SYS', `${player.pid} rolled ${player.initiative} for initiative.`);
+    pushChat(room, 'SYS', `${label} rolled ${player.initiative} for initiative.`);
   }
 
   const connected = room.players.filter(p => p.connected);
@@ -347,8 +444,8 @@ function handleRollInitiative(socket, payload = {}) {
     }
     const ordered = room.players.filter(p => p.connected);
     room.currentTurnId = ordered[0].token;
-    const orderText = ordered.map(p => `${p.pid}(${p.initiative})`).join(' -> ');
-    pushChat(room, 'SYS', `Initiative set: ${orderText}. ${ordered[0].pid}'s turn!`);
+    const orderText = ordered.map(p => `${p.handle || p.pid}(${p.initiative})`).join(' -> ');
+    pushChat(room, 'SYS', `Lobby locked! Initiative: ${orderText}. ${ordered[0].handle || ordered[0].pid}'s turn!`);
   }
 
   broadcastRoom(room);
@@ -375,7 +472,7 @@ function handleStart(socket, payload = {}) {
     p.ready = true;
   }
   room.currentTurnId = connected[0].token;
-  pushChat(room, 'SYS', `Match initiated in ${code}! ${connected[0].pid}'s turn.`);
+  pushChat(room, 'SYS', `Lobby locked! Match initiated in ${code} — ${connected[0].handle || connected[0].pid}'s turn.`);
   broadcastRoom(room);
 }
 
@@ -399,16 +496,19 @@ function handleAttack(socket, payload = {}) {
   const rawRoll = rollD20();
   const dmg = Math.max(1, rawRoll - attacker.atkPenalty);
 
+  const atkLabel = attacker.handle || attacker.pid;
+  const defLabel = target.handle || target.pid;
+
   room.pendingAttack = {
     attackerToken: attacker.token,
-    attackerPid: attacker.pid,
+    attackerPid: atkLabel,
     targetToken: target.token,
-    targetPid: target.pid,
+    targetPid: defLabel,
     dmg,
     rawRoll
   };
 
-  pushChat(room, 'SYS', `${attacker.pid} rolled ${rawRoll} (DMG ${dmg}) against ${target.pid}!`);
+  pushChat(room, 'SYS', `${atkLabel} rolled ${rawRoll} (DMG ${dmg}) against ${defLabel}!`);
   broadcastRoom(room);
 }
 
@@ -427,31 +527,31 @@ function handleDefend(socket, payload = {}) {
   if (!defender) return;
 
   const defRoll = rollD20();
-  const reduced = Math.max(0, atk.dmg - Math.floor(defRoll / 2) + defender.defPenalty);
+  const mitigation = Math.max(0, Math.floor(defRoll / 2) - defender.defPenalty);
+  const reduced = Math.max(0, atk.dmg - mitigation);
   defender.hp = Math.max(0, defender.hp - reduced);
   if (defender.hp === 0) defender.alive = false;
 
-  pushChat(room, 'SYS', `${defender.pid} rolled DEF ${defRoll}, took ${reduced} DMG (${defender.hp} HP left).`);
+  const defLabel = defender.handle || defender.pid;
+  pushChat(room, 'SYS', `${defLabel} rolled DEF ${defRoll}, took ${reduced} DMG (${defender.hp} HP left).`);
   room.pendingAttack = null;
 
   const alive = getAlivePlayers(room);
   if (alive.length <= 1) {
-    const winner = alive[0] ? alive[0].pid : 'NONE';
+    const winner = alive[0] ? (alive[0].handle || alive[0].pid) : 'NONE';
     room.started = false;
     room.currentTurnId = null;
     for (const p of room.players) {
       p.ready = false;
       p.initiative = null;
     }
-    pushChat(room, 'SYS', `Match over — winner: ${winner}!`);
+    pushChat(room, 'SYS', `Match over — winner: ${winner}! Lobby unlocked.`);
     broadcastRoom(room);
     io.to(code).emit('game_over', { winner });
     return;
   }
 
-  const idx = alive.findIndex(p => p.token === atk.attackerToken);
-  const next = alive[(idx + 1) % alive.length] || alive[0];
-  room.currentTurnId = next.token;
+  room.currentTurnId = getNextTurnToken(room, atk.attackerToken);
   broadcastRoom(room);
 }
 
@@ -465,13 +565,14 @@ function handleChat(socket, payload = {}) {
   if (!room) return;
 
   const player = room.players.find(p => p.token === token);
-  const sender = player ? player.pid : 'GUEST';
+  const sender = player ? (player.handle || player.pid) : 'GUEST';
   pushChat(room, sender, text);
   broadcastRoom(room);
 }
 
 io.on('connection', (socket) => {
   socket.emit('lobby_list', listRoomsSummary());
+
   socket.on('hazard_hit', (payload = {}) => {
     const code = normalizeCode(payload.roomCode || socket.data.roomCode);
     const token = payload.token || socket.data.token;
@@ -483,25 +584,29 @@ io.on('connection', (socket) => {
     const tile = payload.tile;
     const col = Number(payload.col);
     const row = Number(payload.row);
+    const label = player.handle || player.pid;
 
     if (tile === 'A') {
       player.atkPenalty += 1;
-      pushChat(room, 'SYS', `${player.pid} hit HAZARD A at (${col},${row})! ATK PEN -${player.atkPenalty}.`);
+      pushChat(room, 'SYS', `${label} hit HAZARD A at (${col},${row})! ATK PEN -${player.atkPenalty}.`);
     } else if (tile === 'D') {
       player.defPenalty += 1;
-      pushChat(room, 'SYS', `${player.pid} hit HAZARD D at (${col},${row})! DEF PEN -${player.defPenalty}.`);
+      pushChat(room, 'SYS', `${label} hit HAZARD D at (${col},${row})! DEF PEN -${player.defPenalty}.`);
     } else if (tile === 'H') {
       player.hp = 0;
       player.alive = false;
-      pushChat(room, 'SYS', `${player.pid} hit HAZARD H at (${col},${row}) — INSTA GAME OVER!`);
+      pushChat(room, 'SYS', `${label} hit HAZARD H at (${col},${row}) — INSTA GAME OVER!`);
       const alive = getAlivePlayers(room);
       if (alive.length <= 1) {
-        const winner = alive[0] ? alive[0].pid : 'NONE';
+        const winner = alive[0] ? (alive[0].handle || alive[0].pid) : 'NONE';
         room.started = false;
         room.currentTurnId = null;
         room.pendingAttack = null;
-        for (const p of room.players) { p.ready = false; p.initiative = null; }
-        pushChat(room, 'SYS', `Match over — winner: ${winner}!`);
+        for (const p of room.players) {
+          p.ready = false;
+          p.initiative = null;
+        }
+        pushChat(room, 'SYS', `Match over — winner: ${winner}! Lobby unlocked.`);
         broadcastRoom(room);
         io.to(code).emit('game_over', { winner });
         return;
@@ -509,6 +614,9 @@ io.on('connection', (socket) => {
     }
     broadcastRoom(room);
   });
+
+  socket.on('set_handle', (payload) => handleSetHandle(socket, payload));
+
   socket.on('join_room', (payload) => handleJoin(socket, payload));
   socket.on('join', (payload) => handleJoin(socket, payload));
 
