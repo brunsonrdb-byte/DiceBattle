@@ -1,97 +1,329 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORBITAL DICE.20</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORBITAL DICE.20</title>
 <style>
 :root{color-scheme:dark;--bg:#050913;--panel:#101b29;--edge:#34536a;--cyan:#38bdf8;--red:#fb7185;--green:#34d399;--gold:#facc15;--muted:#a8b7c8}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#14243a,var(--bg) 70%);color:#f1f5f9;font:14px system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--edge);border-radius:9px;padding:9px 12px;color:#f8fafc;background:#193047}button:hover{border-color:var(--cyan)}button:disabled{opacity:.45;cursor:default}.primary{background:#146c59;border-color:var(--green)}.danger{border-color:var(--red)}input{background:#08111d;border:1px solid var(--edge);border-radius:9px;color:white;padding:10px;min-width:0}h1{font-size:23px;margin:0 0 8px;letter-spacing:.08em}.layout{max-width:1050px;margin:auto;padding:16px;display:grid;grid-template-columns:225px minmax(0,1fr);gap:16px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px}.sidebar h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.room{display:flex;width:100%;justify-content:space-between;align-items:center;margin:8px 0;text-align:left;gap:8px}.muted{color:var(--muted);font-size:12px}.gold{color:var(--gold)}.hidden{display:none!important}.center{display:flex;flex-direction:column;align-items:center;gap:14px}.card{width:min(100%,470px);padding:18px;border-radius:14px;background:#091522;border:1px solid var(--edge)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input{flex:1}.reels{display:flex;gap:6px}.reel{display:flex;flex-direction:column;align-items:center;background:#0d2032;border:1px solid var(--edge);border-radius:8px;overflow:hidden}.reel button{border:0;padding:3px 12px;font-size:12px}.reel strong{font-size:20px;color:var(--cyan);padding:3px}.device{width:282px;max-width:100%;padding:16px;border-radius:30px;border:3px solid #4b5563;background:linear-gradient(145deg,#343b46,#11151d);box-shadow:0 22px 42px #0009;display:flex;align-items:center;flex-direction:column;gap:10px}.led{height:14px;width:14px;background:#58151c;border-radius:50%;border:1px solid #666}.led.on{background:#ff3459;box-shadow:0 0 20px #ff3459;animation:pulse .5s infinite alternate}@keyframes pulse{to{opacity:.45}}.display{width:240px;height:240px;background:radial-gradient(circle at 25% 20%,#163e5b,#080f21 70%);border:1px solid #7890a5;border-radius:13px;overflow:hidden;display:flex;flex-direction:column}.hud,.mods{padding:6px 9px;display:flex;justify-content:space-between;background:#ffffff12;font-size:11px;font-weight:700}.hud{color:var(--green)}.mods{font-size:9px;color:#cbd5e1}.viewport{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:8px;padding:7px;overflow:hidden}.wheels{display:flex;gap:10px}.wheel{border:1px solid #778da1;border-radius:14px;width:83px;height:83px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(145deg,#34475b,#101727)}.wheel b{font-size:32px}.wheel small{font-size:10px;color:var(--muted)}.wheel.atk{border-color:var(--red)}.wheel.def{border-color:var(--green)}.caption{font-size:11px;color:var(--gold);max-width:220px}.targets{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.targets button{padding:7px;font-size:11px}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;width:186px;height:150px}.tile{display:flex;align-items:center;justify-content:center;border:1px solid #46586b;border-radius:4px;background:#ffffff10;font-size:11px;font-weight:800}.tile.A{background:#713047}.tile.D{background:#225e82}.tile.H{background:#8a6c1b}.tile.hit{outline:2px solid white}.chat{width:min(100%,520px);background:#091522;border:1px solid var(--edge);border-radius:13px;padding:10px}.feed{height:170px;overflow:auto;background:#050b14;border-radius:8px;padding:8px;font-size:12px}.message{margin:3px 0;overflow-wrap:anywhere}.message.sys{color:var(--gold)}.notice{color:var(--gold);min-height:20px;font-size:12px}.top{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;gap:10px}.top span{font-size:12px;color:var(--muted)}@media(max-width:720px){.layout{grid-template-columns:1fr}.sidebar{order:2}.stage{order:1}.layout{padding:8px}.panel{padding:12px}}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#14243a,var(--bg) 70%);color:#f1f5f9;font:14px system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--edge);border-radius:10px;padding:10px 14px;color:#f8fafc;background:#193047;touch-action:manipulation}
+button:hover{border-color:var(--cyan)}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:#146c59;border-color:var(--green)}
+.danger{border-color:var(--red)}
+input{background:#08111d;border:1px solid var(--edge);border-radius:10px;color:white;padding:10px;min-width:0}
+h1{font-size:23px;margin:0 0 8px;letter-spacing:.08em}
+.layout{max-width:1050px;margin:auto;padding:16px;display:grid;grid-template-columns:225px minmax(0,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px}
+.sidebar h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.room{display:flex;width:100%;justify-content:space-between;align-items:center;margin:8px 0;text-align:left;gap:8px}
+.muted{color:var(--muted);font-size:12px}
+.gold{color:var(--gold)}
+.hidden{display:none!important}
+.center{display:flex;flex-direction:column;align-items:center;gap:14px}
+.card{width:min(100%,470px);padding:18px;border-radius:14px;background:#091522;border:1px solid var(--edge)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{flex:1}
+.reels{display:flex;gap:6px}
+.reel{display:flex;flex-direction:column;align-items:center;background:#0d2032;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.reel button{border:0;padding:6px 14px;font-size:13px;border-radius:0}
+.reel strong{font-size:20px;color:var(--cyan);padding:4px 10px}
 
-/* ORBITAL handheld UI: 280x456 AMOLED aspect ratio */
-.display{width:240px;height:391px;flex-shrink:0}
-.viewport{gap:6px;padding:8px 6px}
-.grid{width:180px;height:132px;flex-shrink:0;gap:2px;grid-template-rows:repeat(6,minmax(0,1fr))}
-.wheel{width:88px;height:96px;flex-shrink:0}
-.wheel.tap{cursor:pointer;border-width:2px;box-shadow:0 0 14px #38bdf844;touch-action:manipulation}
-.wheel.tap:focus-visible,.touchline:focus-visible{outline:2px solid white;outline-offset:2px}
+.device{width:282px;max-width:100%;padding:16px;border-radius:30px;border:3px solid #4b5563;background:linear-gradient(145deg,#343b46,#11151d);box-shadow:0 22px 42px #0009;display:flex;align-items:center;flex-direction:column;gap:10px}
+.led{height:14px;width:14px;background:#58151c;border-radius:50%;border:1px solid #666}
+.led.on{background:#ff3459;box-shadow:0 0 20px #ff3459;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+
+.display{width:240px;height:391px;flex-shrink:0;background:radial-gradient(circle at 25% 20%,#163e5b,#080f21 70%);border:1px solid #7890a5;border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
+.hud,.mods{padding:7px 10px;display:flex;justify-content:space-between;background:#ffffff12;font-size:11px;font-weight:700}
+.hud{color:var(--green)}
+.mods{font-size:10px;color:#cbd5e1}
+
+.viewport{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:10px;padding:10px 8px;overflow:hidden}
+.wheels{display:flex;gap:12px;width:100%;justify-content:center}
+.wheel{border:1px solid #778da1;border-radius:16px;width:98px;height:104px;flex-shrink:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(145deg,#34475b,#101727)}
+.wheel b{font-size:36px;line-height:1.05}
+.wheel small{font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.wheel.atk{border-color:var(--red)}
+.wheel.def{border-color:var(--green)}
+.wheel.tap{cursor:pointer;border-width:2px;box-shadow:0 0 16px #38bdf844}
 .wheel.tap:active{transform:scale(.96)}
-.touchline{font-size:11px;color:var(--gold);background:#152a3d;border:1px solid #4c7793;border-radius:8px;padding:7px 10px;min-height:32px;max-width:215px;touch-action:manipulation}
-.criticalTitle{font-size:11px;font-weight:800;color:var(--red)}
-.criticalAction{min-height:34px;padding:7px 10px;font-size:11px;background:#146c59;border-color:var(--green)}
-@media(max-width:350px){.device{width:270px;padding:11px}.display{width:240px}}
-</style></head><body><div class="layout"><aside class="panel sidebar"><h2>Active Lobbies</h2><div id="rooms">No lobbies yet.</div></aside><main class="panel stage center"><section id="lobby" class="card"><h1>ORBITAL DICE.20</h1><p class="muted">Choose a callsign and join an unlocked lobby.</p><div class="row"><span>CALLSIGN</span><div class="reels" id="reels"></div></div><p id="lobbyNotice" class="notice"></p><form id="joinForm" class="row"><input id="roomInput" placeholder="Lobby name" maxlength="20" required><button class="primary">Create / Join</button></form></section><section id="game" class="center hidden" style="width:100%"><div class="top"><div><strong id="roomTitle"></strong> <span id="identity"></span> <span id="lock"></span></div><button id="leave" class="danger">Leave</button></div><div id="gameNotice" class="notice"></div><div class="device"><div id="led" class="led"></div><div class="display"><div class="hud"><span id="hp">HP: 50</span><span id="count">0p</span></div><div id="viewport" class="viewport">Connecting...</div><div class="mods"><span id="atkMod">ATK PEN: -0</span><span id="defMod">DEF PEN: -0</span></div></div></div><div class="chat"><div id="feed" class="feed"></div><form id="chatForm" class="row" style="margin-top:8px"><input id="chatInput" placeholder="Message lobby" maxlength="160"><button>Send</button></form></div></section></main></div><script src="/socket.io/socket.io.js"></script><script>
-const socket=io();
-const $=id=>document.getElementById(id);
-const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
-const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,20);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let handle=(localStorage.getItem('od_handle')||'ACE').toUpperCase().replace(/[^A-Z0-9_]/g,'').padEnd(3,'A').slice(0,3);
-let room=sessionStorage.getItem('od_room')||'';
-let token=sessionStorage.getItem('od_token')||'';
-let selectedTarget='', state=null, lobbyList=[], animating=false, animationTimer=null, resultView=null, lastEventKey='', lastPhaseKey='';
-function notice(s){$('gameNotice').textContent=s; $('lobbyNotice').textContent=s;}
-function reels(){ $('reels').innerHTML='';[0,1,2].forEach(i=>{const box=document.createElement('div');box.className='reel';const up=document.createElement('button');up.textContent='▲';up.type='button';const mid=document.createElement('strong');mid.textContent=handle[i];const down=document.createElement('button');down.textContent='▼';down.type='button';function step(n){const a=handle.split('');a[i]=chars[(chars.indexOf(a[i])+n+chars.length)%chars.length];handle=a.join('');localStorage.setItem('od_handle',handle);reels();if(room&&state&&!state.started)socket.emit('set_handle',{handle});}up.onclick=()=>step(-1);down.onclick=()=>step(1);box.append(up,mid,down);$('reels').append(box);}); }
-function showGame(on){$('lobby').classList.toggle('hidden',on);$('game').classList.toggle('hidden',!on);}
-function drawRooms(){const root=$('rooms');root.innerHTML='';if(!lobbyList.length){root.textContent='No lobbies yet.';return;}for(const r of lobbyList){const b=document.createElement('button');b.className='room';const label=document.createElement('span');label.textContent=r.code;const badge=document.createElement('small');badge.textContent=r.sleeping?'SLEEP':`${r.connected}p ${r.locked?'LOCKED':''}`;badge.className=r.locked?'gold':'muted';b.append(label,badge);b.onclick=()=>{if(r.locked&&r.code!==room){notice('Lobby is locked.');return;}join(r.code);};root.append(b);}}
-function join(code){code=clean(code);if(!code)return;room=code;sessionStorage.setItem('od_room',room);state=null;resultView=null;lastPhaseKey='';showGame(true);socket.emit('join_room',{roomCode:room,token:token||undefined,handle});}
-function stopAnimation(){if(animationTimer)clearInterval(animationTimer);animationTimer=null;animating=false;resultView=null;}
-function leave(){socket.emit('leave_lobby');stopAnimation();room='';token='';state=null;sessionStorage.removeItem('od_room');sessionStorage.removeItem('od_token');showGame(false);notice('Left lobby.');}
-function player(t){return state?.players.find(p=>p.token===t);}
-function who(t){const p=player(t);return p?.handle||p?.pid||'PLAYER';}
-function me(){return player(token);}
-function spin(id,value,after){const el=$(id);if(!el){after();return;}animating=true;let ticks=0;animationTimer=setInterval(()=>{if(!el.isConnected){clearInterval(animationTimer);animationTimer=null;animating=false;after();return;}el.textContent=String(1+Math.floor(Math.random()*20));if(++ticks>=16){clearInterval(animationTimer);animationTimer=null;el.textContent=String(value);setTimeout(()=>{animating=false;resultView=null;after();render();},350);}},45);}
-function wheels(atk,def){return `<div class="wheels"><div class="wheel atk"><small>ATK</small><b id="attackNumber">${esc(atk)}</b></div><div class="wheel def"><small>DEF</small><b id="defenseNumber">${esc(def)}</b></div></div>`;}
-function renderCritical(c){
-  const mine=c.defender===token;
-  const cells=c.grid.map((v,i)=>`<div class="tile ${esc(v)} ${(c.row===Math.floor(i/6)+1&&c.col===i%6+1)?'hit':''}">${esc(v)}</div>`).join('');
-  let msg=c.resolved?`C${c.col} R${c.row}: ${c.tile}`:c.col===null?'TAP TO ROLL COLUMN':`COL ${c.col} • TAP TO ROLL ROW`;
-  if(!mine) msg=`${who(c.defender)} resolving critical`;
-  const active=mine?'role="button" tabindex="0"':'';
-  $('viewport').innerHTML=`<div class="criticalTitle">CRITICAL • ${c.damage} DMG</div><div class="grid">${cells}</div><button id="critAction" class="criticalAction" ${mine?'':'disabled'}>${mine?(c.resolved?'DONE':msg):'WAITING...'}</button>${c.resolved?`<div class="caption">${esc(msg)}</div>`:''}`;
-  if(mine){const action=()=>socket.emit(c.resolved?'critical_done':'critical_roll',c.resolved?{}:{axis:c.col===null?'col':'row'});$('critAction').onclick=action;}
+
+.caption{font-size:11px;color:var(--gold);max-width:220px;line-height:1.3}
+.touchline{font-size:11px;color:var(--gold);background:#152a3d;border:1px solid #4c7793;border-radius:10px;padding:9px 12px;min-height:40px;max-width:220px;width:100%}
+
+/* Strictly equal 6x6 square grid */
+.criticalTitle{font-size:11px;font-weight:800;color:var(--red);letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;width:198px;height:198px;flex-shrink:0}
+.tile{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border:1px solid #46586b;border-radius:4px;background:#ffffff10;font-size:11px;font-weight:800;line-height:1}
+.tile.A{background:#713047;border-color:#fb7185}
+.tile.D{background:#225e82;border-color:#38bdf8}
+.tile.H{background:#8a6c1b;border-color:#facc15}
+.tile.hit{outline:2px solid #fff;z-index:1}
+.criticalAction{min-height:42px;width:100%;max-width:214px;padding:9px 12px;font-size:11px;font-weight:700;background:#146c59;border-color:var(--green)}
+
+.chat{width:min(100%,520px);background:#091522;border:1px solid var(--edge);border-radius:13px;padding:10px}
+.feed{height:170px;overflow:auto;background:#050b14;border-radius:8px;padding:8px;font-size:12px}
+.message{margin:3px 0;overflow-wrap:anywhere}
+.message.sys{color:var(--gold)}
+.notice{color:var(--gold);min-height:20px;font-size:12px}
+.top{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top span{font-size:12px;color:var(--muted)}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.sidebar{order:2}.stage{order:1}.layout{padding:8px}.panel{padding:12px}}
+</style></head><body>
+<div class="layout">
+  <aside class="panel sidebar"><h2>Active Lobbies</h2><div id="rooms">No lobbies yet.</div></aside>
+  <main class="panel stage center">
+    <section id="lobby" class="card">
+      <h1>ORBITAL DICE.20</h1>
+      <p class="muted">Choose a callsign and join an unlocked lobby.</p>
+      <div class="row"><span>CALLSIGN</span><div class="reels" id="reels"></div></div>
+      <p id="lobbyNotice" class="notice"></p>
+      <form id="joinForm" class="row"><input id="roomInput" placeholder="Lobby name" maxlength="20" required><button class="primary">Create / Join</button></form>
+    </section>
+    <section id="game" class="center hidden" style="width:100%">
+      <div class="top">
+        <div><strong id="roomTitle"></strong> <span id="identity"></span> <span id="lock"></span></div>
+        <button id="leave" class="danger">Leave</button>
+      </div>
+      <div id="gameNotice" class="notice"></div>
+      <div class="device">
+        <div id="led" class="led"></div>
+        <div class="display">
+          <div class="hud"><span id="hp">HP: 50</span><span id="count">0p</span></div>
+          <div id="viewport" class="viewport">Connecting...</div>
+          <div class="mods"><span id="atkMod">ATK PEN: -0</span><span id="defMod">DEF PEN: -0</span></div>
+        </div>
+      </div>
+      <div class="chat">
+        <div id="feed" class="feed"></div>
+        <form id="chatForm" class="row" style="margin-top:8px"><input id="chatInput" placeholder="Message lobby" maxlength="160"><button>Send</button></form>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const $ = id => document.getElementById(id);
+const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+const clean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let handle = (localStorage.getItem('od_handle') || 'ACE').toUpperCase().replace(/[^A-Z0-9_]/g, '').padEnd(3, 'A').slice(0, 3);
+let room = sessionStorage.getItem('od_room') || '';
+let token = sessionStorage.getItem('od_token') || '';
+let selectedTarget = '', state = null, lobbyList = [], animating = false, animationTimer = null, resultView = null;
+
+function notice(s) { $('gameNotice').textContent = s; $('lobbyNotice').textContent = s; }
+
+function reels() {
+  $('reels').innerHTML = '';
+  [0, 1, 2].forEach(i => {
+    const box = document.createElement('div'); box.className = 'reel';
+    const up = document.createElement('button'); up.textContent = '▲'; up.type = 'button';
+    const mid = document.createElement('strong'); mid.textContent = handle[i];
+    const down = document.createElement('button'); down.textContent = '▼'; down.type = 'button';
+    function step(n) {
+      const a = handle.split('');
+      a[i] = chars[(chars.indexOf(a[i]) + n + chars.length) % chars.length];
+      handle = a.join('');
+      localStorage.setItem('od_handle', handle);
+      reels();
+      if (room && state && !state.started) socket.emit('set_handle', { handle });
+    }
+    up.onclick = () => step(-1);
+    down.onclick = () => step(1);
+    box.append(up, mid, down);
+    $('reels').append(box);
+  });
 }
-function render(){if(!state||!room)return;const self=me();if(!self)return;showGame(true);$('roomTitle').textContent=room;$('identity').textContent=`YOU: ${self.handle} (${self.pid})`;$('lock').textContent=state.started?'LOCKED':'';$('hp').textContent=`HP: ${self.hp}`;$('count').textContent=`${state.players.filter(p=>p.connected).length}p`;$('atkMod').textContent=`ATK PEN: -${self.atkPenalty}`;$('defMod').textContent=`DEF PEN: -${self.defPenalty}`;$('led').classList.toggle('on',state.phase==='defend'&&state.pending?.defender===token);const feed=$('feed');const chatKey=state.chat.map(m=>m.t+':'+m.text).join('|');if(feed.dataset.key!==chatKey){feed.innerHTML=state.chat.map(m=>`<div class="message ${m.sender==='SYS'?'sys':''}"><b>${esc(m.sender)}:</b> ${esc(m.text)}</div>`).join('');feed.scrollTop=feed.scrollHeight;feed.dataset.key=chatKey;}
-if(animating)return;
-if(resultView){$('viewport').innerHTML=`<div class="caption">${esc(resultView.title)}</div>${wheels(resultView.atk,resultView.def)}<div class="caption">${esc(resultView.subtitle)}</div>`;return;}
-if(!state.started){const active=state.players.filter(p=>p.connected);$('viewport').innerHTML=`<div class="caption">READY ${active.filter(p=>p.ready).length}/${active.length}</div><div class="caption">${active.map(p=>esc(p.handle)+(p.ready?' ✓':'')).join(' • ')}</div><button id="initiative" class="primary" ${self.ready?'disabled':''}>${self.ready?'INITIATIVE SET':'Roll Initiative'}</button><div class="caption">${active.length<2?'Need at least two players.':'All players roll to begin.'}</div>`;$('initiative').onclick=()=>socket.emit('roll_initiative');return;}
-if(state.phase==='critical'&&state.critical){renderCritical(state.critical);return;}
-if(state.phase==='defend'&&state.pending){
-  const mine=state.pending.defender===token;
-  $('viewport').innerHTML=`<div class="caption">${mine?'INCOMING ATTACK!':who(state.pending.attacker)+' attacks '+who(state.pending.defender)}</div><div class="wheels"><div class="wheel atk"><small>ATK</small><b>${esc(state.pending.attackRoll)}</b></div><button id="defenseTap" class="wheel def ${mine?'tap':''}" ${mine?'':'disabled'} style="padding:0"><small>DEF</small><b>${mine?'TAP':'-'}</b></button></div><div class="caption">${mine?'TAP THE DEF DIE TO DEFEND':'Waiting for defense...'}</div>`;
-  if(mine)$('defenseTap').onclick=()=>{
-    if(animating)return;
-    resultView={title:'DEFENSE ROLL',atk:state.pending.attackRoll,def:'?',subtitle:'Server rolling...'};
-    $('viewport').innerHTML=`<div class="caption">DEFENSE ROLL</div>${wheels(resultView.atk,'?')}`;
-    animating=true;socket.emit('defend');
-  };
-  return;
+
+function showGame(on) { $('lobby').classList.toggle('hidden', on); $('game').classList.toggle('hidden', !on); }
+
+function drawRooms() {
+  const root = $('rooms'); root.innerHTML = '';
+  if (!lobbyList.length) { root.textContent = 'No lobbies yet.'; return; }
+  for (const r of lobbyList) {
+    const b = document.createElement('button'); b.className = 'room';
+    const label = document.createElement('span'); label.textContent = r.code;
+    const badge = document.createElement('small');
+    badge.textContent = r.sleeping ? 'SLEEP' : `${r.connected}p ${r.locked ? 'LOCKED' : ''}`;
+    badge.className = r.locked ? 'gold' : 'muted';
+    b.append(label, badge);
+    b.onclick = () => { if (r.locked && r.code !== room) { notice('Lobby is locked.'); return; } join(r.code); };
+    root.append(b);
+  }
 }
-if(state.phase==='attack'){
-  if(state.turn===token&&self.alive){
-    const targets=state.players.filter(p=>p.token!==token&&p.alive&&p.connected);
-    if(!targets.length){$('viewport').innerHTML='<div class="caption">Waiting for opponents...</div>';return;}
-    const currentTarget=targets.findIndex(p=>p.token===selectedTarget);
-    if(currentTarget<0)selectedTarget=targets[0].token;
-    const selected=targets.find(p=>p.token===selectedTarget);
-    $('viewport').innerHTML=`<div class="caption">YOUR TURN</div><button id="targetCycle" class="touchline" type="button">TARGET: ${esc(selected.handle)} (${selected.hp} HP) ${targets.length>1?'↻':''}</button><div class="wheels"><button id="attackTap" class="wheel atk tap" type="button" style="padding:0"><small>ATK</small><b>TAP</b></button><div class="wheel def"><small>DEF</small><b>-</b></div></div><div class="caption">${targets.length>1?'Tap target to change • ':''}Tap ATK to roll</div>`;
-    $('targetCycle').onclick=()=>{const i=targets.findIndex(p=>p.token===selectedTarget);selectedTarget=targets[(i+1)%targets.length].token;render();};
-    $('attackTap').onclick=()=>{
-      if(animating)return;
-      resultView={title:'ATTACK ROLL',atk:'?',def:'-',subtitle:'Server rolling...'};
-      $('viewport').innerHTML=`<div class="caption">ATTACK ROLL</div>${wheels('?','-')}`;
-      animating=true;socket.emit('attack',{targetToken:selectedTarget});
-    };
-  }else $('viewport').innerHTML=`<div class="caption">${esc(who(state.turn))}'S TURN</div>${wheels('-','-')}<div class="caption">Waiting for attack...</div>`;
-  return;
+
+function join(code) {
+  code = clean(code); if (!code) return;
+  room = code; sessionStorage.setItem('od_room', room);
+  state = null; resultView = null;
+  showGame(true);
+  socket.emit('join_room', { roomCode: room, token: token || undefined, handle });
 }
-$('viewport').innerHTML='<div class="caption">Waiting for a player to reconnect...</div>';
+
+function stopAnimation() {
+  if (animationTimer) clearInterval(animationTimer);
+  animationTimer = null; animating = false; resultView = null;
 }
-socket.on('connect',()=>{if(room)socket.emit('join_room',{roomCode:room,token:token||undefined,handle});});
-socket.on('assigned_id',p=>{if(p.roomCode!==room)return;token=p.token;sessionStorage.setItem('od_token',token);render();});
-socket.on('lobby_list',list=>{lobbyList=Array.isArray(list)?list:[];drawRooms();});
-socket.on('state',s=>{if(s.roomCode!==room)return;state=s;render();});
-socket.on('attack_roll_result',r=>{if(!resultView||resultView.title!=='ATTACK ROLL')return;resultView.atk=r.rawRoll;spin('attackNumber',r.rawRoll,()=>{});});
-socket.on('defense_roll_result',r=>{if(!resultView||resultView.title!=='DEFENSE ROLL')return;resultView.def=r.rawRoll;resultView.subtitle=`Damage taken: ${r.damageTaken}`;spin('defenseNumber',r.rawRoll,()=>{});});
-socket.on('error_msg',s=>{notice(String(s));if(String(s).includes('LOCKED')){room='';sessionStorage.removeItem('od_room');showGame(false);}if(animating){stopAnimation();render();}});
-socket.on('game_over',p=>notice(`Match over! Winner: ${p.winner}`));
-$('joinForm').onsubmit=e=>{e.preventDefault();join($('roomInput').value);};$('leave').onclick=leave;
-$('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatInput').value.trim();if(text&&room){socket.emit('chat',{text});$('chatInput').value='';}};
-reels();showGame(Boolean(room));
+
+function leave() {
+  socket.emit('leave_lobby'); stopAnimation();
+  room = ''; token = ''; state = null;
+  sessionStorage.removeItem('od_room'); sessionStorage.removeItem('od_token');
+  showGame(false); notice('Left lobby.');
+}
+
+function player(t) { return state?.players.find(p => p.token === t); }
+function who(t) { const p = player(t); return p?.handle || p?.pid || 'PLAYER'; }
+function me() { return player(token); }
+
+function spin(id, value, maxSides, after) {
+  const el = $(id);
+  if (!el) { animating = false; after(); return; }
+  animating = true;
+  let ticks = 0;
+  const sides = Math.max(2, Number(maxSides) || state?.dieSides || 20);
+  animationTimer = setInterval(() => {
+    if (!el.isConnected) { clearInterval(animationTimer); animationTimer = null; animating = false; after(); return; }
+    el.textContent = String(1 + Math.floor(Math.random() * sides));
+    if (++ticks >= 14) {
+      clearInterval(animationTimer); animationTimer = null;
+      el.textContent = String(value);
+      setTimeout(() => { animating = false; resultView = null; after(); render(); }, 350);
+    }
+  }, 45);
+}
+
+function wheels(atk, def) {
+  return `<div class="wheels"><div class="wheel atk"><small>ATK</small><b id="attackNumber">${esc(atk)}</b></div><div class="wheel def"><small>DEF</small><b id="defenseNumber">${esc(def)}</b></div></div>`;
+}
+
+function renderCritical(c) {
+  const mine = c.defender === token;
+  const cells = c.grid.map((v, i) => {
+    const hit = c.row === Math.floor(i / 6) + 1 && c.col === (i % 6) + 1;
+    return `<div class="tile ${esc(v)} ${hit ? 'hit' : ''}">${esc(v)}</div>`;
+  }).join('');
+  let msg = c.resolved ? `C${c.col} R${c.row}: ${c.tile}` : c.col === null ? 'TAP D6 FOR COL' : `COL ${c.col} • TAP D6 FOR ROW`;
+  if (!mine) msg = `${who(c.defender)} resolving critical`;
+  $('viewport').innerHTML = `<div class="criticalTitle">CRITICAL • ${c.damage} DMG</div><div class="grid">${cells}</div><button id="critAction" class="criticalAction" ${mine ? '' : 'disabled'}>${mine ? (c.resolved ? 'NEXT TURN' : msg) : 'WAITING...'}</button>${c.resolved ? `<div class="caption">${esc(msg)}</div>` : ''}`;
+  if (mine) {
+    $('critAction').onclick = () => socket.emit(c.resolved ? 'critical_done' : 'critical_roll', c.resolved ? {} : { axis: c.col === null ? 'col' : 'row' });
+  }
+}
+
+function render() {
+  if (!state || !room) return;
+  const self = me(); if (!self) return;
+  showGame(true);
+  $('roomTitle').textContent = room;
+  $('identity').textContent = `YOU: ${self.handle} (${self.pid})`;
+  $('lock').textContent = state.started ? 'LOCKED' : '';
+  $('hp').textContent = `HP: ${self.hp}`;
+  $('count').textContent = `${state.players.filter(p => p.connected).length}p`;
+  $('atkMod').textContent = `ATK PEN: -${self.atkPenalty}`;
+  $('defMod').textContent = `DEF PEN: -${self.defPenalty}`;
+  $('led').classList.toggle('on', state.phase === 'defend' && state.pending?.defender === token);
+
+  const feed = $('feed');
+  const chatKey = state.chat.map(m => m.t + ':' + m.text).join('|');
+  if (feed.dataset.key !== chatKey) {
+    feed.innerHTML = state.chat.map(m => `<div class="message ${m.sender === 'SYS' ? 'sys' : ''}"><b>${esc(m.sender)}:</b> ${esc(m.text)}</div>`).join('');
+    feed.scrollTop = feed.scrollHeight;
+    feed.dataset.key = chatKey;
+  }
+
+  if (animating) return;
+  if (resultView) {
+    $('viewport').innerHTML = `<div class="caption">${esc(resultView.title)}</div>${wheels(resultView.atk, resultView.def)}<div class="caption">${esc(resultView.subtitle)}</div>`;
+    return;
+  }
+
+  if (!state.started) {
+    const active = state.players.filter(p => p.connected);
+    $('viewport').innerHTML = `<div class="caption">READY ${active.filter(p => p.ready).length}/${active.length}</div><div class="caption">${active.map(p => esc(p.handle) + (p.ready ? ' ✓' : '')).join(' • ')}</div><button id="initiative" class="primary" ${self.ready ? 'disabled' : ''}>${self.ready ? 'INITIATIVE SET' : 'Roll Initiative'}</button><div class="caption">${active.length < 2 ? 'Need at least two players.' : 'All players roll to begin.'}</div>`;
+    $('initiative').onclick = () => socket.emit('roll_initiative');
+    return;
+  }
+
+  if (state.phase === 'critical' && state.critical) { renderCritical(state.critical); return; }
+
+  if (state.phase === 'defend' && state.pending) {
+    const mine = state.pending.defender === token;
+    $('viewport').innerHTML = `<div class="caption">${mine ? 'INCOMING ATTACK!' : who(state.pending.attacker) + ' attacks ' + who(state.pending.defender)}</div><div class="wheels"><div class="wheel atk"><small>ATK</small><b>${esc(state.pending.attackValue)}</b></div><button id="defenseTap" class="wheel def ${mine ? 'tap' : ''}" ${mine ? '' : 'disabled'} style="padding:0"><small>DEF</small><b>${mine ? 'TAP' : '-'}</b></button></div><div class="caption">${mine ? 'Tap DEF die to roll' : 'Waiting for defense...'}</div>`;
+    if (mine) {
+      $('defenseTap').onclick = () => {
+        if (animating) return;
+        resultView = { title: 'DEFENSE ROLL', atk: state.pending.attackValue, def: '?', subtitle: 'Rolling...' };
+        $('viewport').innerHTML = `<div class="caption">DEFENSE ROLL</div>${wheels(resultView.atk, '?')}`;
+        animating = true;
+        socket.emit('defend');
+      };
+    }
+    return;
+  }
+
+  if (state.phase === 'attack') {
+    if (state.turn === token && self.alive) {
+      const targets = state.players.filter(p => p.token !== token && p.alive && p.connected);
+      if (!targets.length) { $('viewport').innerHTML = '<div class="caption">Waiting for opponents...</div>'; return; }
+      if (targets.findIndex(p => p.token === selectedTarget) < 0) selectedTarget = targets[0].token;
+      const selected = targets.find(p => p.token === selectedTarget);
+      $('viewport').innerHTML = `<div class="caption">YOUR TURN</div><button id="targetCycle" class="touchline" type="button">TARGET: ${esc(selected.handle)} (${selected.hp} HP)${targets.length > 1 ? ' ↻' : ''}</button><div class="wheels"><button id="attackTap" class="wheel atk tap" type="button" style="padding:0"><small>ATK</small><b>TAP</b></button><div class="wheel def"><small>DEF</small><b>-</b></div></div><div class="caption">${targets.length > 1 ? 'Tap target to switch • ' : ''}Tap ATK die</div>`;
+      $('targetCycle').onclick = () => {
+        const i = targets.findIndex(p => p.token === selectedTarget);
+        selectedTarget = targets[(i + 1) % targets.length].token;
+        render();
+      };
+      $('attackTap').onclick = () => {
+        if (animating) return;
+        resultView = { title: 'ATTACK ROLL', atk: '?', def: '-', subtitle: 'Rolling...' };
+        $('viewport').innerHTML = `<div class="caption">ATTACK ROLL</div>${wheels('?', '-')}`;
+        animating = true;
+        socket.emit('attack', { targetToken: selectedTarget });
+      };
+    } else {
+      $('viewport').innerHTML = `<div class="caption">${esc(who(state.turn))}'S TURN</div>${wheels('-', '-')}<div class="caption">Waiting for attack...</div>`;
+    }
+    return;
+  }
+
+  $('viewport').innerHTML = '<div class="caption">Waiting for a player to reconnect...</div>';
+}
+
+socket.on('connect', () => { if (room) socket.emit('join_room', { roomCode: room, token: token || undefined, handle }); });
+socket.on('assigned_id', p => { if (p.roomCode !== room) return; token = p.token; sessionStorage.setItem('od_token', token); render(); });
+socket.on('lobby_list', list => { lobbyList = Array.isArray(list) ? list : []; drawRooms(); });
+socket.on('state', s => { if (s.roomCode !== room) return; state = s; render(); });
+socket.on('attack_roll_result', r => {
+  if (!resultView || resultView.title !== 'ATTACK ROLL') return;
+  resultView.atk = r.effectiveValue;
+  resultView.subtitle = `Raw D${r.dieSides || 20}: ${r.rawRoll}`;
+  spin('attackNumber', r.effectiveValue, r.dieSides, () => {});
+});
+socket.on('defense_roll_result', r => {
+  if (!resultView || resultView.title !== 'DEFENSE ROLL') return;
+  resultView.def = r.defenseValue;
+  resultView.subtitle = `Raw ${r.rawRoll} vs ATK ${r.attackValue} => ${r.damageTaken} DMG`;
+  spin('defenseNumber', r.defenseValue, r.dieSides, () => {});
+});
+socket.on('error_msg', s => {
+  notice(String(s));
+  if (String(s).includes('LOCKED')) { room = ''; sessionStorage.removeItem('od_room'); showGame(false); }
+  if (animating) { stopAnimation(); render(); }
+});
+socket.on('game_over', p => notice(`Match over! Winner: ${p.winner}`));
+
+$('joinForm').onsubmit = e => { e.preventDefault(); join($('roomInput').value); };
+$('leave').onclick = leave;
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('chatInput').value.trim();
+  if (text && room) { socket.emit('chat', { text }); $('chatInput').value = ''; }
+};
+
+reels();
+showGame(Boolean(room));
 </script></body></html>
