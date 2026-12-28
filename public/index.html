@@ -1078,8 +1078,8 @@ socket.emit('defend', {
       const attackWheel = document.getElementById('w-atk');
 
       spinNumber(attackWheel, result.rawRoll, () => {
-        isRollingAnim = false;
-      });
+  finishDiceAnimation();
+});
     });
         socket.on('defense_roll_result', (result) => {
       if (!waitingForDefenseRoll) return;
