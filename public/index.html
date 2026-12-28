@@ -1089,8 +1089,8 @@ socket.emit('defend', {
       const defenseWheel = document.getElementById('w-def');
 
       spinNumber(defenseWheel, result.rawRoll, () => {
-        isRollingAnim = false;
-      });
+  finishDiceAnimation();
+});
     });
     socket.on('connect', () => {
       const savedRoom = sessionStorage.getItem(STORAGE_ROOM_KEY);
