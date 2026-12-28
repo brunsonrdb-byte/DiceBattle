@@ -7,7 +7,7 @@
 /* ORBITAL handheld UI: 280x456 AMOLED aspect ratio */
 .display{width:240px;height:391px;flex-shrink:0}
 .viewport{gap:6px;padding:8px 6px}
-.grid{width:180px;height:132px;flex-shrink:0;gap:2px}
+.grid{width:180px;height:132px;flex-shrink:0;gap:2px;grid-template-rows:repeat(6,minmax(0,1fr))}
 .wheel{width:88px;height:96px;flex-shrink:0}
 .wheel.tap{cursor:pointer;border-width:2px;box-shadow:0 0 14px #38bdf844;touch-action:manipulation}
 .wheel.tap:focus-visible,.touchline:focus-visible{outline:2px solid white;outline-offset:2px}
