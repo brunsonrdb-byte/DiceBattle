@@ -95,7 +95,9 @@ function serializeRoom(room) {
       alive: p.alive,
       atkPenalty: p.atkPenalty,
       defPenalty: p.defPenalty,
-      connected: p.connected
+      connected: p.connected,
+      ready: Boolean(p.ready),
+      initiative: p.initiative ?? null
     })),
     chat: room.chat,
     lobbies: listRoomsSummary()
@@ -206,6 +208,8 @@ function removePlayerFromRoom(code, { token, socketId } = {}, reason = 'left', s
       p.alive = true;
       p.atkPenalty = 0;
       p.defPenalty = 0;
+      p.ready = false;
+      p.initiative = null;
     }
     pushChat(room, 'SYS', `${removed.pid} ${reason} ${code} — match ended, waiting for another player.`);
   } else if (!silent) {
@@ -279,6 +283,8 @@ function handleJoin(socket, payload = {}) {
       atkPenalty: 0,
       defPenalty: 0,
       connected: true,
+      ready: false,
+      initiative: null,
       socketId: socket.id
     };
     room.players.push(player);
@@ -313,6 +319,41 @@ function handleLeave(socket, payload = {}) {
   socket.emit('lobby_list', listRoomsSummary());
 }
 
+function handleRollInitiative(socket, payload = {}) {
+  const code = normalizeCode(payload.roomCode || socket.data.roomCode);
+  const token = payload.token || socket.data.token;
+  const room = rooms.get(code);
+  if (!room || room.started) return;
+
+  const player = room.players.find(p => p.token === token && p.connected);
+  if (!player) return;
+
+  if (!player.ready) {
+    player.initiative = rollD20();
+    player.ready = true;
+    pushChat(room, 'SYS', `${player.pid} rolled ${player.initiative} for initiative.`);
+  }
+
+  const connected = room.players.filter(p => p.connected);
+  if (connected.length >= 2 && connected.every(p => p.ready)) {
+    room.players.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0));
+    room.started = true;
+    room.pendingAttack = null;
+    for (const p of room.players) {
+      p.hp = 50;
+      p.alive = p.connected;
+      p.atkPenalty = 0;
+      p.defPenalty = 0;
+    }
+    const ordered = room.players.filter(p => p.connected);
+    room.currentTurnId = ordered[0].token;
+    const orderText = ordered.map(p => `${p.pid}(${p.initiative})`).join(' -> ');
+    pushChat(room, 'SYS', `Initiative set: ${orderText}. ${ordered[0].pid}'s turn!`);
+  }
+
+  broadcastRoom(room);
+}
+
 function handleStart(socket, payload = {}) {
   const code = normalizeCode(payload.roomCode || socket.data.roomCode);
   const room = rooms.get(code);
@@ -331,6 +372,7 @@ function handleStart(socket, payload = {}) {
     p.alive = p.connected;
     p.atkPenalty = 0;
     p.defPenalty = 0;
+    p.ready = true;
   }
   room.currentTurnId = connected[0].token;
   pushChat(room, 'SYS', `Match initiated in ${code}! ${connected[0].pid}'s turn.`);
@@ -353,7 +395,7 @@ function handleAttack(socket, payload = {}) {
   const targets = room.players.filter(p => p.token !== token && p.connected && p.alive && p.hp > 0);
   if (!targets.length) return;
 
-  const target = targets[0];
+  const target = (payload.targetToken && targets.find(t => t.token === payload.targetToken)) || targets[0];
   const rawRoll = rollD20();
   const dmg = Math.max(1, rawRoll - attacker.atkPenalty);
 
@@ -397,6 +439,10 @@ function handleDefend(socket, payload = {}) {
     const winner = alive[0] ? alive[0].pid : 'NONE';
     room.started = false;
     room.currentTurnId = null;
+    for (const p of room.players) {
+      p.ready = false;
+      p.initiative = null;
+    }
     pushChat(room, 'SYS', `Match over — winner: ${winner}!`);
     broadcastRoom(room);
     io.to(code).emit('game_over', { winner });
@@ -433,6 +479,7 @@ io.on('connection', (socket) => {
   socket.on('leave_lobby', (payload) => handleLeave(socket, payload));
   socket.on('leave', (payload) => handleLeave(socket, payload));
 
+  socket.on('roll_initiative', (payload) => handleRollInitiative(socket, payload));
   socket.on('start_game', (payload) => handleStart(socket, payload));
   socket.on('start', (payload) => handleStart(socket, payload));
 
