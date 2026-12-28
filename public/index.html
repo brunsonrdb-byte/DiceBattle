@@ -1,431 +1,544 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ORBITAL DICE.20</title>
-<script src="/socket.io/socket.io.js"></script>
-<style>
-  :root {
-    --void: #030712;
-    --cyan: #22d3ee;
-    --red: #ff3b5c;
-    --mint: #00f5a0;
-    --amber: #ffb703;
-    --text: #f1f5f9;
-    --muted: #64748b;
-  }
-  body {
-    background: #010308;
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    margin: 0;
-    padding: 12px;
-    box-sizing: border-box;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  .hardware-shell {
-    background: linear-gradient(160deg, #1b202c 0%, #0d1017 100%);
-    padding: 18px 16px 20px 16px;
-    border-radius: 32px;
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 30px 70px rgba(0,0,0,0.95), 0 0 1px rgba(34,211,238,0.4);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-  .led-indicator { width: 34px; height: 4px; border-radius: 99px; background: #271016; }
-  .led-indicator.alert {
-    background: var(--red);
-    box-shadow: 0 0 14px var(--red), 0 0 4px #fff;
-    animation: alertBar 0.35s infinite alternate;
-  }
-  @keyframes alertBar { from { opacity: 0.4; } to { opacity: 1; } }
-
-  #screen {
-    width: 240px; height: 240px;
-    background-color: var(--void);
-    background-image:
-      radial-gradient(circle at 50% 0%, rgba(34,211,238,0.14), transparent 60%),
-      radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
-    background-size: 100% 100%, 16px 16px;
-    border: 1px solid rgba(34,211,238,0.28);
-    border-radius: 18px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    box-shadow: inset 0 0 24px rgba(0,0,0,0.85);
-  }
-  .top-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 7px 12px 5px 12px;
-    font-size: 10px; font-weight: 700; letter-spacing: 1px;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
-  }
-  .hp-badge { color: var(--mint); display: flex; align-items: center; gap: 4px; }
-  .hp-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 6px var(--mint); }
-  .turn-badge { color: var(--cyan); }
-  .viewport {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 6px 10px; text-align: center;
-  }
-  .status-line { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; }
-  .sub-line { font-size: 9px; color: var(--muted); margin-bottom: 5px; }
-  .wheel-container { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
-  .wheel-box {
-    width: 82px; height: 90px; border-radius: 14px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%);
-    border: 1px solid rgba(255,255,255,0.14);
-  }
-  .atk-box { border-color: rgba(255,59,92,0.45); }
-  .def-box { border-color: rgba(0,245,160,0.35); }
-  .wheel-label { font-size: 8px; font-weight: 700; color: var(--muted); letter-spacing: 1.8px; margin-bottom: 4px; }
-  .wheel-num { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-  .def-box.tappable {
-    cursor: pointer; border-color: var(--mint);
-    background: linear-gradient(180deg, rgba(0,245,160,0.22) 0%, rgba(0,245,160,0.05) 100%);
-    animation: orbitalPulse 1s infinite alternate ease-in-out;
-  }
-  @keyframes orbitalPulse {
-    from { box-shadow: 0 0 10px rgba(0,245,160,0.3); }
-    to   { box-shadow: 0 0 24px rgba(0,245,160,0.75); }
-  }
-  .commentary { font-size: 10px; font-weight: 500; color: var(--amber); min-height: 22px; line-height: 1.25; margin-top: 4px; }
-  .btn-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
-  .ui-btn {
-    background: rgba(34,211,238,0.12); color: var(--text);
-    border: 1px solid rgba(34,211,238,0.5); padding: 6px 11px;
-    font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: 1px;
-    border-radius: 9px; cursor: pointer;
-  }
-  .ui-btn.danger { background: rgba(255,59,92,0.12); border-color: rgba(255,59,92,0.55); }
-  .room-input {
-    width: 96px; text-transform: uppercase; text-align: center;
-    background: rgba(255,255,255,0.06); color: var(--text);
-    border: 1px solid rgba(34,211,238,0.4); border-radius: 8px;
-    padding: 5px 8px; font-family: inherit; font-size: 11px; font-weight: 700;
-  }
-  .lobby-list { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 54px; overflow-y: auto; margin: 4px 0; }
-.lobby-chip {
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(34,211,238,0.3);
-  color: var(--text); border-radius: 7px; padding: 3px 6px; font-size: 8px; cursor: pointer;
-}
-.lobby-chip.active { border-color: var(--mint); color: var(--mint); }
-  .crit-grid { display: grid; grid-template-columns: repeat(6, 26px); grid-template-rows: repeat(6, 22px); gap: 3px; margin-top: 6px; }
-  .grid-cell {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 4px;
-    font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.25);
-  }
-  .grid-cell.type-A { color: var(--red); }
-  .grid-cell.type-D { color: var(--cyan); }
-  .grid-cell.type-H { color: #fff; background: rgba(255,59,92,0.28); border-color: var(--red); }
-  .grid-cell.hit { opacity: 0.25; text-decoration: line-through; }
-  .grid-cell.active-cursor { background: var(--amber); color: #000; border-color: #fff; transform: scale(1.12); }
-  .mod-bar {
-    font-size: 8px; font-weight: 700; letter-spacing: 1px; color: var(--muted);
-    padding: 5px 12px; border-top: 1px solid rgba(255,255,255,0.07);
-    display: flex; justify-content: space-between;
-  }
-
-  .meta-row {
-    width: 240px; display: flex; justify-content: space-between; align-items: center;
-    font-size: 10px; color: var(--muted); margin-top: 8px;
-  }
-  .link-btn {
-    background: none; border: none; color: var(--cyan); font-family: inherit;
-    font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;
-  }
-  .chat-box {
-    width: 240px; margin-top: 8px; background: #070b14;
-    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 8px;
-    box-sizing: border-box;
-  }
-  .chat-log {
-    height: 76px; overflow-y: auto; font-size: 10px; line-height: 1.35;
-    display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px;
-  }
-  .chat-who { color: var(--cyan); font-weight: 700; }
-  .chat-who.sys { color: var(--amber); }
-  .chat-form { display: flex; gap: 5px; }
-  .chat-input {
-    flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 7px; color: var(--text); font-family: inherit; font-size: 10px; padding: 5px 7px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITAL DICE.20</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #131a22;
+      --panel-2: #0e141b;
+      --border: #263241;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #39d39f;
+      --danger: #ff6b6b;
+      --warn: #f7b955;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+      min-height: 100vh;
+    }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+    .sidebar, .main {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 32px);
+    }
+    .sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .lobby-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .lobby-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+    }
+    .lobby-item:hover { border-color: #3d526b; }
+    .lobby-item.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .screen { display: none; }
+    .screen.active { display: flex; flex-direction: column; gap: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #1a2430;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover:not(:disabled) { border-color: #46607d; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #062017;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    button.danger {
+      border-color: rgba(255, 107, 107, 0.5);
+      color: #ffd5d5;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .game-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+    }
+    @media (max-width: 980px) {
+      .game-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .player-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--panel);
+    }
+    .player-card.turn { border-color: var(--accent); }
+    .player-card.dead { opacity: 0.5; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .status-line {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #101822;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .chat-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 300px;
+      overflow-y: auto;
+      background: var(--panel-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .msg.sys { color: var(--warn); }
+    .msg .who { font-weight: 700; margin-right: 6px; }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(247, 185, 85, 0.12);
+      border: 1px solid rgba(247, 185, 85, 0.45);
+      color: #ffe2a8;
+      font-size: 13px;
+      display: none;
+    }
+    .banner.show { display: block; }
+  </style>
 </head>
 <body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span>Lobbies</span>
+        <span id="lobby-count-badge">0</span>
+      </div>
+      <div id="lobby-sidebar-list" class="lobby-list">
+        <div class="muted">No active lobbies yet.</div>
+      </div>
+    </aside>
 
-<div class="hardware-shell">
-  <div id="led" class="led-indicator"></div>
-  <div id="screen">
-    <div class="top-bar">
-      <span class="hp-badge"><span class="hp-dot"></span><span id="ui-hp">50 HP</span></span>
-      <span id="ui-players" class="turn-badge">-- / --</span>
-    </div>
-    <div id="viewport" class="viewport">
-      <div class="status-line" style="color:var(--cyan);">CONNECTING...</div>
-    </div>
-    <div class="mod-bar">
-      <span id="ui-atk-mod">ATK -0</span>
-      <span id="ui-def-mod">DEF -0</span>
+    <main class="main">
+      <!-- Screen 1: Create or Join Lobby -->
+      <section id="lobby-screen" class="screen active">
+        <div>
+          <h1 style="margin:0 0 6px; font-size:22px;">ORBITAL DICE.20</h1>
+          <div class="muted">Create a new lobby with any name, or select an existing lobby from the sidebar.</div>
+        </div>
+
+        <div id="lobby-banner" class="banner"></div>
+
+        <form id="create-lobby-form" class="row">
+          <input
+            id="custom-lobby-name"
+            type="text"
+            maxlength="20"
+            placeholder="Lobby name (e.g. PIRATES, TEST1)"
+            autocomplete="off"
+          />
+          <button id="create-lobby-btn" class="primary" type="submit">Create New Game</button>
+        </form>
+
+        <div class="card">
+          <strong>How lobbies work</strong>
+          <ul class="muted" style="margin:8px 0 0; padding-left:18px; line-height:1.6;">
+            <li>Switching to another lobby completely removes you from your previous one.</li>
+            <li>If a match drops below 2 active players, the game ends and waits for someone else.</li>
+            <li>When a lobby hits 0 players, it closes and returns you here.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Screen 2: Separate Dice Game Screen -->
+      <section id="game-screen" class="screen">
+        <div class="topbar">
+          <div>
+            <strong id="active-room-title" style="font-size:18px;">LOBBY</strong>
+            <span id="active-player-meta" class="muted" style="margin-left:8px;"></span>
+          </div>
+          <button id="leave-lobby-btn" class="danger" type="button">Leave Lobby</button>
+        </div>
+
+        <div id="game-banner" class="banner"></div>
+
+        <div class="game-grid">
+          <div class="card">
+            <div class="row" style="justify-content:space-between;">
+              <strong id="phase-label">Waiting for players</strong>
+              <span id="alive-count" class="badge">0 alive</span>
+            </div>
+
+            <div id="players-grid" class="players-grid"></div>
+
+            <div id="status-line" class="status-line">Need at least 2 players to start.</div>
+
+            <div class="row">
+              <button id="start-btn" class="primary" type="button">Initiate Match</button>
+              <button id="attack-btn" type="button">Attack</button>
+              <button id="defend-btn" type="button">Defend</button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <strong>Lobby Chat</strong>
+            <div id="chat-log" class="chat-box"></div>
+            <form id="chat-form" class="row">
+              <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
+              <button type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
-</div>
 
-<div class="meta-row">
-  <span id="id-tag">ROOM: -- • YOU: --</span>
-  <button id="leave-btn" class="link-btn" type="button">DROP</button>
-</div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
 
-<div class="chat-box">
-  <div id="chat-log" class="chat-log"></div>
-  <form id="chat-form" class="chat-form">
-    <input id="chat-input" class="chat-input" maxlength="140" placeholder="Message lobby..." autocomplete="off">
-    <button class="ui-btn" type="submit">SEND</button>
-  </form>
-</div>
+    const STORAGE_TOKEN_KEY = 'dice_token';
+    const STORAGE_ROOM_KEY = 'dice_room';
 
-<script>
-const socket = io();
-const vp = document.getElementById('viewport');
-const chatLog = document.getElementById('chat-log');
+    let token = sessionStorage.getItem(STORAGE_TOKEN_KEY) || '';
+    let currentRoom = '';
+    let myPid = '';
+    let latestState = null;
+    let latestLobbies = [];
 
-const savedToken = sessionStorage.getItem('dice_token') || ('t_' + Math.random().toString(36).slice(2, 10));
-sessionStorage.setItem('dice_token', savedToken);
+    const els = {
+      lobbyScreen: document.getElementById('lobby-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      lobbyList: document.getElementById('lobby-sidebar-list'),
+      lobbyCountBadge: document.getElementById('lobby-count-badge'),
+      createForm: document.getElementById('create-lobby-form'),
+      lobbyNameInput: document.getElementById('custom-lobby-name'),
+      lobbyBanner: document.getElementById('lobby-banner'),
+      gameBanner: document.getElementById('game-banner'),
+      roomTitle: document.getElementById('active-room-title'),
+      playerMeta: document.getElementById('active-player-meta'),
+      leaveBtn: document.getElementById('leave-lobby-btn'),
+      phaseLabel: document.getElementById('phase-label'),
+      aliveCount: document.getElementById('alive-count'),
+      playersGrid: document.getElementById('players-grid'),
+      statusLine: document.getElementById('status-line'),
+      startBtn: document.getElementById('start-btn'),
+      attackBtn: document.getElementById('attack-btn'),
+      defendBtn: document.getElementById('defend-btn'),
+      chatLog: document.getElementById('chat-log'),
+      chatForm: document.getElementById('chat-form'),
+      chatInput: document.getElementById('chat-input')
+    };
 
-const urlRoom = new URLSearchParams(location.search).get('room');
-let currentRoom = (urlRoom || sessionStorage.getItem('dice_room') || 'LOBBY1').toUpperCase();
-let myPid = '--';
-let critTimer = null;
-let critInterval = null;
-let latestLobbies = [];
-
-function setLed(on) { document.getElementById('led').classList.toggle('alert', on); }
-function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-function clearCritAnim() {
-  if (critTimer) { clearTimeout(critTimer); critTimer = null; }
-  if (critInterval) { clearInterval(critInterval); critInterval = null; }
-}
-
-function joinRoom(code) {
-  currentRoom = (code || 'LOBBY1').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10) || 'LOBBY1';
-  sessionStorage.setItem('dice_room', currentRoom);
-  socket.emit('join_room', { roomCode: currentRoom, token: savedToken });
-}
-
-socket.on('connect', () => joinRoom(currentRoom));
-
-socket.on('assigned_id', ({ pid, roomCode }) => {
-  myPid = pid;
-  currentRoom = roomCode;
-  document.getElementById('id-tag').textContent = `ROOM: ${roomCode} • YOU: ${pid}`;
-});
-socket.on('lobby_list', (list) => {
-  latestLobbies = Array.isArray(list) ? list : [];
-});  
-
-socket.on('state', (state) => {
-  if (state.lobbies) latestLobbies = state.lobbies;
-  const me = state.players.find(p => p.token === savedToken);
-  const alive = state.players.filter(p => p.alive);
-  if (me) {
-    document.getElementById('ui-hp').textContent = `${me.hp} HP`;
-    document.getElementById('ui-atk-mod').textContent = `ATK -${me.atkPenalty}`;
-    document.getElementById('ui-def-mod').textContent = `DEF -${me.defPenalty}`;
-  }
-  document.getElementById('ui-players').textContent = `${myPid} / 0${alive.length}`;
-
-  // Render chat
-  chatLog.innerHTML = (state.chat || []).map(m =>
-    `<div><span class="chat-who ${m.sender === 'SYS' ? 'sys' : ''}">${m.sender}:</span> ${escapeHtml(m.text)}</div>`
-  ).join('');
-  chatLog.scrollTop = chatLog.scrollHeight;
-
-  if (!state.started) {
-    clearCritAnim();
-    setLed(false);
-    const list = state.players.map(p => `${p.pid}${p.connected ? '' : '(DC)'}${p.token === savedToken ? '*' : ''}`).join(' ');
-    const chips = (latestLobbies.length ? latestLobbies : [{ code: state.roomCode, players: state.players.length, started: state.started }])
-  .map(l => `<button class="lobby-chip ${l.code === state.roomCode ? 'active' : ''}" data-action="join-room" data-room="${escapeHtml(l.code)}">${escapeHtml(l.code)} (${l.players})${l.started ? '•LIVE' : ''}</button>`)
-  .join('');
-    vp.innerHTML = `
-      <div class="status-line" style="color:var(--cyan);">LOBBY ${state.roomCode}</div>
-      <div class="sub-line">${list || 'EMPTY'}</div>
-      <div class="lobby-list">${chips}</div>
-      <div class="btn-grid">
-        <input id="room-input" class="room-input" value="${state.roomCode}" maxlength="10">
-        <button class="ui-btn" data-action="join">JOIN</button>
-      </div>
-      ${state.players.length >= 2
-        ? `<div class="btn-grid"><button class="ui-btn" data-action="start">INITIATE (${state.players.length})</button></div>`
-        : `<div class="commentary" style="color:var(--muted);">Need 2+ players</div>`}
-    `;
-    return;
-  }
-
-  if (state.pendingAttack) return;
-
-  setLed(false);
-  if (state.currentTurnId === savedToken && me && me.alive) {
-    const targets = alive.filter(p => p.token !== savedToken);
-    const btns = targets.map(t =>
-      `<button class="ui-btn danger" data-action="attack" data-target="${t.token}">${t.pid}<div style="font-size:8px;opacity:0.7;">${t.hp} HP</div></button>`
-    ).join('');
-    vp.innerHTML = `
-      <div class="status-line" style="color:var(--cyan);">YOUR TURN • TARGET</div>
-      <div class="btn-grid">${btns}</div>
-    `;
-  } else {
-    const active = state.players.find(p => p.token === state.currentTurnId);
-    vp.innerHTML = `
-      <div class="status-line" style="color:var(--muted);">AWAITING TURN</div>
-      <div style="font-size:18px;font-weight:800;margin:4px 0;">${active ? active.pid : '--'}</div>
-      <div class="sub-line">${me && !me.alive ? 'OFFLINE' : 'Stand by...'}</div>
-    `;
-  }
-});
-
-socket.on('attack_rolled', (atk) => {
-  clearCritAnim();
-  const isMeDef = atk.defenderId === savedToken;
-  setLed(isMeDef);
-  vp.innerHTML = `
-    <div class="status-line" style="color:${isMeDef ? 'var(--red)' : 'var(--cyan)'};">${isMeDef ? 'INCOMING STRIKE' : `${atk.attackerPid} → ${atk.defenderPid}`}</div>
-    <div class="wheel-container">
-      <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div id="w-atk" class="wheel-num">--</div></div>
-      <div id="def-box-btn" class="wheel-box def-box" ${isMeDef ? 'data-action="defend"' : ''}>
-        <div class="wheel-label">DEF</div>
-        <div id="w-def" class="wheel-num" style="font-size:18px;">${isMeDef ? 'WAIT' : '--'}</div>
-      </div>
-    </div>
-    <div id="comm" class="commentary" style="color:var(--muted);">Rolling D20...</div>
-  `;
-  spinWheel('w-atk', atk.atkRoll, () => {
-    if (isMeDef) {
-      const btn = document.getElementById('def-box-btn');
-      if (btn) btn.classList.add('tappable');
-      const wDef = document.getElementById('w-def');
-      if (wDef) wDef.textContent = 'TAP';
-      const comm = document.getElementById('comm');
-      if (comm) { comm.style.color = 'var(--mint)'; comm.textContent = 'Tap DEF module'; }
-    } else {
-      const comm = document.getElementById('comm');
-      if (comm) comm.textContent = `Waiting on ${atk.defenderPid}...`;
+    function normalizeCode(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
     }
-  });
-});
 
-socket.on('combat_result', (res) => {
-  setLed(false);
-  const wDef = document.getElementById('w-def');
-  if (wDef) wDef.style.fontSize = '34px';
-  const defBtn = document.getElementById('def-box-btn');
-  if (defBtn) { defBtn.classList.remove('tappable'); defBtn.removeAttribute('data-action'); }
+    function showScreen(which) {
+      const inGame = which === 'game';
+      els.lobbyScreen.classList.toggle('active', !inGame);
+      els.gameScreen.classList.toggle('active', inGame);
+      renderLobbies();
+    }
 
-  spinWheel('w-def', res.defRoll, () => {
-    const comm = document.getElementById('comm');
-    if (comm) {
-      if (res.diff <= 0) {
-        comm.style.color = 'var(--mint)';
-        comm.textContent = 'DEFLECTED!';
-      } else {
-        comm.style.color = 'var(--red)';
-        comm.textContent = `-${res.diff} HP on ${res.defenderPid}!`;
+    function showBanner(el, msg) {
+      if (!msg) {
+        el.textContent = '';
+        el.classList.remove('show');
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function joinRoom(rawCode) {
+      const code = normalizeCode(rawCode);
+      if (!code) {
+        showBanner(els.lobbyBanner, 'Enter a lobby name first.');
+        return;
+      }
+      showBanner(els.lobbyBanner, '');
+      showBanner(els.gameBanner, '');
+      currentRoom = code;
+      sessionStorage.setItem(STORAGE_ROOM_KEY, code);
+      socket.emit('join_room', { roomCode: code, token: token || undefined });
+      showScreen('game');
+    }
+
+    function returnToLobbyScreen(reason = '') {
+      currentRoom = '';
+      latestState = null;
+      sessionStorage.removeItem(STORAGE_ROOM_KEY);
+      showScreen('lobby');
+      if (reason) showBanner(els.lobbyBanner, reason);
+    }
+
+    function renderLobbies() {
+      const list = Array.isArray(latestLobbies) ? latestLobbies : [];
+      els.lobbyCountBadge.textContent = String(list.length);
+
+      if (!list.length) {
+        els.lobbyList.innerHTML = '<div class="muted">No active lobbies yet.</div>';
+        return;
+      }
+
+      els.lobbyList.innerHTML = '';
+      for (const room of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lobby-item' + (room.code === currentRoom ? ' active' : '');
+        btn.dataset.room = room.code;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = room.code;
+
+        const count = typeof room.connected === 'number' ? room.connected : (room.players || 0);
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'badge';
+        badgeSpan.textContent = `${count}p${room.started ? ' • LIVE' : ''}`;
+
+        btn.append(nameSpan, badgeSpan);
+        btn.addEventListener('click', () => {
+          if (room.code !== currentRoom) joinRoom(room.code);
+        });
+        els.lobbyList.appendChild(btn);
       }
     }
-    if (res.crit) critTimer = setTimeout(() => showCrit(res.crit), 1300);
-  });
-});
 
-function showCrit(crit) {
-  clearCritAnim();
-  const cellsHtml = crit.grid.map((c, idx) =>
-    `<div id="gc-${idx}" class="grid-cell type-${c.type} ${c.hit ? 'hit' : ''}">${c.type === '.' ? '' : c.type}</div>`
-  ).join('');
-  vp.innerHTML = `
-    <div class="status-line" style="color:var(--amber);">CRIT [${crit.col+1},${crit.row+1}]</div>
-    <div class="crit-grid">${cellsHtml}</div>
-    <div id="grid-comm" class="commentary">${crit.effect}</div>
-  `;
-  let steps = 0, lastIdx = 0;
-  critInterval = setInterval(() => {
-    const prev = document.getElementById(`gc-${lastIdx}`);
-    if (prev) prev.classList.remove('active-cursor');
-    const rnd = steps === 9 ? crit.idx : Math.floor(Math.random() * 36);
-    const next = document.getElementById(`gc-${rnd}`);
-    if (next) next.classList.add('active-cursor');
-    lastIdx = rnd;
-    steps++;
-    if (steps > 9) { clearInterval(critInterval); critInterval = null; }
-  }, 95);
-}
+    function renderState(state) {
+      if (!state || !state.roomCode) return;
 
-socket.on('game_over', ({ winner }) => {
-  clearCritAnim();
-  setLed(false);
-  vp.innerHTML = `
-    <div class="status-line" style="color:var(--mint);">SESSION COMPLETE</div>
-    <div style="font-size:20px;font-weight:800;margin:6px 0;">${winner} WINS</div>
-    <button class="ui-btn" data-action="start">REMATCH</button>
-  `;
-});
+      const players = Array.isArray(state.players) ? state.players : [];
+      const connectedCount = players.filter(p => p.connected !== false).length;
 
-function spinWheel(elId, finalVal, callback) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  let ticks = 0;
-  const iv = setInterval(() => {
-    el.textContent = pad2(Math.floor(Math.random() * 20) + 1);
-    ticks++;
-    if (ticks >= 14) { clearInterval(iv); el.textContent = pad2(finalVal); if (callback) callback(); }
-  }, 45);
-}
+      // Auto-return to lobby creation if room has 0 players
+      if (players.length === 0 || connectedCount === 0) {
+        returnToLobbyScreen(`Lobby ${state.roomCode} now has 0 players and closed.`);
+        return;
+      }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
+      latestState = state;
+      currentRoom = state.roomCode;
+      sessionStorage.setItem(STORAGE_ROOM_KEY, currentRoom);
+      showScreen('game');
 
-vp.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-action]');
-  if (!el) return;
-  const action = el.getAttribute('data-action');
-  if (action === 'join') {
-const val = document.getElementById('room-input')?.value || 'LOBBY1';
-    joinRoom(val);
-  } else if (action === 'join-room') {
-  joinRoom(el.getAttribute('data-room'));    
-  } else if (action === 'start') {
-    socket.emit('start_game');
-  } else if (action === 'attack') {
-    socket.emit('attack', { targetId: el.getAttribute('data-target') });
-  } else if (action === 'defend') {
-    el.removeAttribute('data-action');
-    socket.emit('defend');
-  }
-});
+      const me = players.find(p => p.token === token);
+      if (me) myPid = me.pid;
 
-document.getElementById('leave-btn').addEventListener('click', () => {
-  socket.emit('leave_lobby');
-  sessionStorage.removeItem('dice_token');
-  location.reload();
-});
+      els.roomTitle.textContent = `LOBBY ${state.roomCode}`;
+      els.playerMeta.textContent = myPid ? `You: ${myPid}` : '';
 
-document.getElementById('chat-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const inp = document.getElementById('chat-input');
-  if (!inp.value.trim()) return;
-  socket.emit('chat', inp.value);
-  inp.value = '';
-});
-</script>
+      const alivePlayers = players.filter(p => p.alive !== false);
+      els.aliveCount.textContent = `${alivePlayers.length} alive`;
+      els.phaseLabel.textContent = state.started ? 'Match in progress' : 'Waiting in lobby';
+
+      els.playersGrid.innerHTML = '';
+      for (const p of players) {
+        const card = document.createElement('div');
+        const isTurn = state.started && state.currentTurnId === p.token;
+        const isDead = p.alive === false || (p.hp ?? 0) <= 0;
+        card.className = 'player-card' + (isTurn ? ' turn' : '') + (isDead ? ' dead' : '');
+        card.innerHTML = `
+          <div><strong>${p.pid || 'PLAYER'}</strong> ${p.connected === false ? '<span class="muted">(offline)</span>' : ''}</div>
+          <div class="muted">HP: ${p.hp ?? 0}</div>
+          <div class="muted">ATK -${p.atkPenalty ?? 0} · DEF -${p.defPenalty ?? 0}</div>
+        `;
+        els.playersGrid.appendChild(card);
+      }
+
+      const isMyTurn = Boolean(state.started && state.currentTurnId && state.currentTurnId === token);
+      const hasPendingAttack = Boolean(state.pendingAttack && state.pendingAttack.targetToken === token);
+
+      els.startBtn.disabled = state.started || connectedCount < 2;
+      els.attackBtn.disabled = !isMyTurn || hasPendingAttack;
+      els.defendBtn.disabled = !hasPendingAttack;
+
+      if (!state.started) {
+        els.statusLine.textContent = connectedCount < 2
+          ? 'Need at least 2 players to start.'
+          : 'Ready — click Initiate Match to begin.';
+      } else if (hasPendingAttack) {
+        els.statusLine.textContent = 'Incoming attack — choose Defend!';
+      } else if (isMyTurn) {
+        els.statusLine.textContent = 'Your turn — choose Attack.';
+      } else {
+        const turnPlayer = players.find(p => p.token === state.currentTurnId);
+        els.statusLine.textContent = `Waiting on ${turnPlayer ? turnPlayer.pid : 'another player'}...`;
+      }
+
+      const chat = Array.isArray(state.chat) ? state.chat : [];
+      els.chatLog.innerHTML = '';
+      for (const m of chat) {
+        const div = document.createElement('div');
+        div.className = 'msg' + (m.sender === 'SYS' ? ' sys' : '');
+        const who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = `${m.sender || 'SYS'}:`;
+        const txt = document.createElement('span');
+        txt.textContent = m.text || '';
+        div.append(who, txt);
+        els.chatLog.appendChild(div);
+      }
+      els.chatLog.scrollTop = els.chatLog.scrollHeight;
+    }
+
+    els.createForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      joinRoom(els.lobbyNameInput.value);
+    });
+
+    els.leaveBtn.addEventListener('click', () => {
+      socket.emit('leave_lobby', { roomCode: currentRoom, token });
+      sessionStorage.removeItem(STORAGE_TOKEN_KEY);
+      token = '';
+      returnToLobbyScreen('You left the lobby.');
+    });
+
+    els.startBtn.addEventListener('click', () => {
+      if (currentRoom) socket.emit('start_game', { roomCode: currentRoom, token });
+    });
+    els.attackBtn.addEventListener('click', () => {
+      if (currentRoom) socket.emit('attack', { roomCode: currentRoom, token });
+    });
+    els.defendBtn.addEventListener('click', () => {
+      if (currentRoom) socket.emit('defend', { roomCode: currentRoom, token });
+    });
+
+    els.chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = els.chatInput.value.trim();
+      if (!text || !currentRoom) return;
+      socket.emit('chat', { roomCode: currentRoom, token, text });
+      els.chatInput.value = '';
+    });
+
+    socket.on('assigned_id', (payload) => {
+      if (payload && payload.token) {
+        token = payload.token;
+        sessionStorage.setItem(STORAGE_TOKEN_KEY, token);
+      }
+      if (payload && payload.pid) myPid = payload.pid;
+    });
+
+    socket.on('lobby_list', (list) => {
+      latestLobbies = Array.isArray(list) ? list : [];
+      renderLobbies();
+    });
+
+    socket.on('state', (state) => {
+      if (Array.isArray(state?.lobbies)) {
+        latestLobbies = state.lobbies;
+        renderLobbies();
+      }
+      if (!currentRoom || state.roomCode === currentRoom) {
+        renderState(state);
+      }
+    });
+
+    socket.on('game_over', (payload) => {
+      const winner = payload?.winner || 'NONE';
+      showBanner(els.gameBanner, `Match over — winner: ${winner}`);
+    });
+
+    socket.on('error_msg', (msg) => {
+      const target = currentRoom ? els.gameBanner : els.lobbyBanner;
+      showBanner(target, String(msg || 'Error'));
+    });
+
+    // Always start on the Lobby screen unless a query param explicitly requests a room
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom) {
+      joinRoom(urlRoom);
+    } else {
+      showScreen('lobby');
+    }
+  </script>
 </body>
 </html>
