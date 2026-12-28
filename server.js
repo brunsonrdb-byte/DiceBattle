@@ -472,7 +472,43 @@ function handleChat(socket, payload = {}) {
 
 io.on('connection', (socket) => {
   socket.emit('lobby_list', listRoomsSummary());
+  socket.on('hazard_hit', (payload = {}) => {
+    const code = normalizeCode(payload.roomCode || socket.data.roomCode);
+    const token = payload.token || socket.data.token;
+    const room = rooms.get(code);
+    if (!room) return;
+    const player = room.players.find(p => p.token === token);
+    if (!player) return;
 
+    const tile = payload.tile;
+    const col = Number(payload.col);
+    const row = Number(payload.row);
+
+    if (tile === 'A') {
+      player.atkPenalty += 1;
+      pushChat(room, 'SYS', `${player.pid} hit HAZARD A at (${col},${row})! ATK PEN -${player.atkPenalty}.`);
+    } else if (tile === 'D') {
+      player.defPenalty += 1;
+      pushChat(room, 'SYS', `${player.pid} hit HAZARD D at (${col},${row})! DEF PEN -${player.defPenalty}.`);
+    } else if (tile === 'H') {
+      player.hp = 0;
+      player.alive = false;
+      pushChat(room, 'SYS', `${player.pid} hit HAZARD H at (${col},${row}) — INSTA GAME OVER!`);
+      const alive = getAlivePlayers(room);
+      if (alive.length <= 1) {
+        const winner = alive[0] ? alive[0].pid : 'NONE';
+        room.started = false;
+        room.currentTurnId = null;
+        room.pendingAttack = null;
+        for (const p of room.players) { p.ready = false; p.initiative = null; }
+        pushChat(room, 'SYS', `Match over — winner: ${winner}!`);
+        broadcastRoom(room);
+        io.to(code).emit('game_over', { winner });
+        return;
+      }
+    }
+    broadcastRoom(room);
+  });
   socket.on('join_room', (payload) => handleJoin(socket, payload));
   socket.on('join', (payload) => handleJoin(socket, payload));
 
