@@ -1063,6 +1063,17 @@
         isRollingAnim = false;
       });
     });
+        socket.on('defense_roll_result', (result) => {
+      if (!waitingForDefenseRoll) return;
+
+      waitingForDefenseRoll = false;
+
+      const defenseWheel = document.getElementById('w-def');
+
+      spinNumber(defenseWheel, result.rawRoll, () => {
+        isRollingAnim = false;
+      });
+    });
     socket.on('connect', () => {
       const savedRoom = sessionStorage.getItem(STORAGE_ROOM_KEY);
       const savedToken = sessionStorage.getItem(STORAGE_TOKEN_KEY);
