@@ -6,30 +6,31 @@
   <title>ORBITAL DICE.20</title>
   <style>
     :root {
-      --bg: #070a0f;
+      --bg-dark: #060913;
       --panel: #0e141d;
       --panel-2: #0a0f16;
-      --border: #223042;
-      --text: #e6edf3;
-      --muted: #8b9bb0;
-      --accent: #39d39f;
-      --danger: #ff6b6b;
-      --warn: #f7b955;
+      --border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --danger: #fb7185;
+      --success: #34d399;
+      --warn: #facc15;
       --sleep: #6e85a3;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
-      background: var(--bg);
+      background: #02040a;
       color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .shell {
       max-width: 1120px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 240px 1fr;
       gap: 16px;
       min-height: 100vh;
       align-items: start;
@@ -40,7 +41,7 @@
     .sidebar, .stage {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 14px;
     }
     .sidebar {
@@ -53,7 +54,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11px;
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
@@ -80,30 +82,21 @@
       text-align: left;
       font-size: 13px;
     }
-    .lobby-item:hover { border-color: #3d526b; }
     .lobby-item.active {
       border-color: var(--accent);
       box-shadow: inset 0 0 0 1px var(--accent);
     }
-    .badge {
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .badge { font-size: 11px; color: var(--muted); white-space: nowrap; }
     .badge.sleep { color: var(--sleep); }
     .screen { display: none; }
-    .screen.active {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
+    .screen.active { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
     .create-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 480px;
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 18px;
       display: flex;
       flex-direction: column;
@@ -112,162 +105,203 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input[type="text"] {
       flex: 1;
-      min-width: 160px;
-      padding: 10px 12px;
-      border-radius: 9px;
+      min-width: 150px;
+      padding: 9px 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: #060913;
       color: var(--text);
-      font-size: 14px;
-    }
-    button {
-      padding: 10px 14px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: #17212e;
-      color: var(--text);
-      cursor: pointer;
       font-size: 13px;
-      font-weight: 600;
-    }
-    button:hover:not(:disabled) { border-color: #496685; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    button.primary {
-      background: var(--accent);
-      color: #052017;
-      border-color: var(--accent);
-    }
-    button.danger {
-      border-color: rgba(255, 107, 107, 0.55);
-      color: #ffd6d6;
     }
 
-    /* Portable GC9A01-inspired round bezel */
-    .portable-wrap {
+    /* Hardware case + 240x240 Liquid Glass display */
+    .hardware-shell {
+      background: linear-gradient(145deg, #1f2229, #121418);
+      padding: 16px 18px 18px;
+      border-radius: 28px;
+      border: 2px solid #2d313c;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.1);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      width: 100%;
+      gap: 10px;
     }
-    .portable-top {
+    .shell-top {
       width: 100%;
-      max-width: 440px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
+      font-size: 11px;
+      color: var(--muted);
     }
-    .bezel {
-      width: min(370px, 86vw);
-      aspect-ratio: 1 / 1;
+    .led-indicator {
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      padding: 14px;
-      background: radial-gradient(circle at 30% 25%, #233044, #0a0e14 70%);
-      border: 2px solid #2e4057;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(0, 0, 0, 0.85);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: #3b080c;
+      border: 1px solid #1e1e24;
     }
-    .dial {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 42%, #111924, #06090e 78%);
-      border: 2px solid var(--accent);
-      padding: 24px;
+    .led-indicator.alert {
+      background: #ff2a4b;
+      box-shadow: 0 0 14px #ff2a4b, 0 0 4px #ff8da1;
+      animation: pulseLed 0.35s infinite alternate;
+    }
+    @keyframes pulseLed {
+      from { opacity: 0.45; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1.08); }
+    }
+    #screen {
+      width: 240px;
+      height: 240px;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.28), transparent 55%),
+        radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.22), transparent 55%),
+        radial-gradient(circle at 50% 50%, #0f172a, #050814);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
+    }
+    .top-bar {
+      display: flex;
       justify-content: space-between;
       align-items: center;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .hp-badge { color: var(--success); }
+    .turn-badge { color: var(--accent); }
+    .viewport {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
       text-align: center;
     }
-    .dial.waiting { border-color: var(--border); }
-    .dial-header {
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
+    .wheel-container {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin: 6px 0;
     }
-    .hp-readout {
+    .wheel-box {
+      width: 76px;
+      height: 82px;
+      border-radius: 16px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-    }
-    .hp-num {
-      font-size: 40px;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.02em;
-    }
-    .hp-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .fighters-strip {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
-      max-width: 100%;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
     }
-    .fighter-pill {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #0d141d;
+    .wheel-label { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, 0.65); letter-spacing: 1.4px; }
+    .wheel-num { font-size: 30px; font-weight: 800; line-height: 1; }
+    .atk-box { border-color: rgba(251, 113, 133, 0.65); }
+    .def-box { border-color: rgba(52, 211, 153, 0.5); }
+    .def-box.tappable {
+      cursor: pointer;
+      border-color: var(--success);
+      background: linear-gradient(155deg, rgba(52, 211, 153, 0.35), rgba(52, 211, 153, 0.12));
+      animation: tapPulse 1.1s infinite alternate ease-in-out;
     }
-    .fighter-pill.turn { border-color: var(--accent); color: var(--accent); }
-    .fighter-pill.sleep { opacity: 0.55; border-style: dashed; }
-    .dial-actions {
+    @keyframes tapPulse {
+      from { box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+      to { box-shadow: 0 0 24px rgba(52, 211, 153, 0.75); }
+    }
+    .commentary {
+      font-size: 10px;
+      color: var(--warn);
+      min-height: 24px;
+      line-height: 1.25;
+      padding: 0 4px;
+    }
+    .mod-bar {
+      font-size: 9px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
       display: flex;
-      gap: 8px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    .dial-actions button {
-      padding: 8px 12px;
-      font-size: 12px;
+      justify-content: space-between;
     }
 
-    /* Chat underneath the portable screen */
-    .chat-card {
+    .ui-btn {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .ui-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ui-btn.primary { background: var(--success); color: #042016; border-color: var(--success); }
+    .ui-btn.danger { border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
+
+    /* Commentary (up to 30 lines) + Lobby Chat underneath */
+    .panels-below {
       width: 100%;
-      max-width: 560px;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .panels-below { grid-template-columns: 1fr; }
+    }
+    .box-card {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .chat-box {
+    .box-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .feed {
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 10px;
-      height: 170px;
+      padding: 8px 10px;
+      height: 220px;
       overflow-y: auto;
-      background: var(--bg);
+      background: #060913;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.35;
     }
+    .c-line { color: #cbd8e6; }
+    .c-line.hit { color: var(--danger); }
+    .c-line.block { color: var(--success); }
+    .c-line.warn { color: var(--warn); }
     .msg.sys { color: var(--warn); }
-    .msg .who { font-weight: 700; margin-right: 6px; }
+    .msg .who { font-weight: 700; margin-right: 5px; }
     .muted { color: var(--muted); font-size: 12px; }
     .banner {
+      max-width: 680px;
       width: 100%;
-      max-width: 560px;
-      padding: 9px 12px;
-      border-radius: 9px;
-      background: rgba(247, 185, 85, 0.12);
-      border: 1px solid rgba(247, 185, 85, 0.45);
-      color: #ffe3ab;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fef08a;
       font-size: 12px;
       display: none;
     }
@@ -287,7 +321,6 @@
     </aside>
 
     <main class="stage">
-      <!-- Lobby Creation / Selection Screen -->
       <section id="lobby-screen" class="screen active">
         <div class="create-card">
           <div>
@@ -296,60 +329,68 @@
           </div>
           <div id="lobby-banner" class="banner"></div>
           <form id="create-lobby-form" class="row">
-            <input
-              id="custom-lobby-name"
-              type="text"
-              maxlength="20"
-              placeholder="Lobby name (e.g. LETSGOOO)"
-              autocomplete="off"
-            />
-            <button id="create-lobby-btn" class="primary" type="submit">Create New Game</button>
+            <input id="custom-lobby-name" type="text" maxlength="20" placeholder="Lobby name (e.g. TEST)" autocomplete="off" />
+            <button id="create-lobby-btn" class="ui-btn primary" type="submit">Create New Game</button>
           </form>
-          <div class="muted">
-            Pocket/lock-screen safe: sleeping keeps your seat and HP for 10 minutes. Only Leave or switching lobbies removes you.
-          </div>
         </div>
       </section>
 
-      <!-- Portable Dice Screen + Chat Underneath -->
       <section id="game-screen" class="screen">
-        <div class="portable-top">
-          <div>
-            <strong id="active-room-title">LOBBY</strong>
-            <span id="active-player-meta" class="muted" style="margin-left:6px;"></span>
-          </div>
-          <button id="leave-lobby-btn" class="danger" type="button">Leave</button>
-        </div>
-
         <div id="game-banner" class="banner"></div>
 
-        <div class="portable-wrap">
-          <div class="bezel">
-            <div id="dial" class="dial waiting">
-              <div id="dial-phase" class="dial-header">STANDBY</div>
-
-              <div class="hp-readout">
-                <div id="my-hp" class="hp-num">50</div>
-                <div id="dial-status" class="hp-sub">Need 2+ players</div>
-              </div>
-
-              <div id="fighters-strip" class="fighters-strip"></div>
-
-              <div class="dial-actions">
-                <button id="start-btn" class="primary" type="button">INIT</button>
-                <button id="attack-btn" type="button">ATK</button>
-                <button id="defend-btn" type="button">DEF</button>
-              </div>
+        <div class="hardware-shell">
+          <div class="shell-top">
+            <div><strong id="active-room-title">LOBBY</strong> <span id="active-player-meta"></span></div>
+            <div class="row" style="gap:6px;">
+              <div id="led" class="led-indicator" title="Attack Alert LED"></div>
+              <button id="leave-lobby-btn" class="ui-btn danger" type="button">Leave</button>
             </div>
+          </div>
+
+          <div id="screen">
+            <div class="top-bar">
+              <span id="ui-hp" class="hp-badge">HP: 50</span>
+              <span id="ui-players" class="turn-badge">0p</span>
+            </div>
+            <div class="viewport">
+              <div class="wheel-container">
+                <div class="wheel-box atk-box">
+                  <div class="wheel-label">ATK D20</div>
+                  <div id="w-atk" class="wheel-num">-</div>
+                </div>
+                <div id="def-box-btn" class="wheel-box def-box">
+                  <div class="wheel-label">DEF D20</div>
+                  <div id="w-def" class="wheel-num">-</div>
+                </div>
+              </div>
+              <div id="dial-status" class="commentary">Need 2+ players</div>
+            </div>
+            <div class="mod-bar">
+              <span id="ui-atk-mod">ATK PEN: -0</span>
+              <span id="ui-def-mod">DEF PEN: -0</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="start-btn" class="ui-btn primary" type="button">INIT</button>
+            <button id="attack-btn" class="ui-btn" type="button">ATK</button>
+            <button id="defend-btn" class="ui-btn" type="button">DEF</button>
           </div>
         </div>
 
-        <div class="chat-card">
-          <div id="chat-log" class="chat-box"></div>
-          <form id="chat-form" class="row">
-            <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
-            <button type="submit">Send</button>
-          </form>
+        <div class="panels-below">
+          <div class="box-card">
+            <div class="box-title">Combat Commentary (up to 30 lines)</div>
+            <div id="commentary-log" class="feed"></div>
+          </div>
+          <div class="box-card">
+            <div class="box-title">Lobby Chat</div>
+            <div id="chat-log" class="feed"></div>
+            <form id="chat-form" class="row">
+              <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
+              <button class="ui-btn" type="submit">Send</button>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -361,11 +402,49 @@
     const STORAGE_TOKEN_KEY = 'dice_token';
     const STORAGE_ROOM_KEY = 'dice_room';
 
+    const PHRASES = {
+      hit: [
+        'NICE HIT! Clean contact.',
+        'Crunch! That went straight through.',
+        'Steel meets bone—solid strike!',
+        'Ouch! Right past their guard.',
+        'That\'s gonna leave a bruise.',
+        'Boom! Direct hit on the target.',
+        'Calculated brutality.',
+        'Right in the ribs!'
+      ],
+      block: [
+        'CLANG! Deflected like a pro.',
+        'Blocked! Not today, pal.',
+        'Parried! Sparks fly everywhere.',
+        'Solid defense. No scratch.',
+        'Caught it on the shield rim!',
+        'Denied! Roll better next time.',
+        'Clean dodge! Just wind.'
+      ],
+      close: [
+        'OO, SO CLOSE! Just grazed.',
+        'Shaved a hair off your eyebrow!',
+        'Inches from disaster.',
+        'Barely clipped the armor.'
+      ],
+      crit: [
+        'DANG! You lost an appendage!',
+        'CRITICAL! Straight to the Grid!',
+        'Major wound incoming!',
+        'Armor shattered! Brace yourself!'
+      ]
+    };
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
     let token = sessionStorage.getItem(STORAGE_TOKEN_KEY) || '';
     let currentRoom = sessionStorage.getItem(STORAGE_ROOM_KEY) || '';
     let myPid = '';
     let latestLobbies = [];
     let manualLeave = false;
+    let lastSysStamp = '';
+    let commentaryLines = [];
+    let currentPendingTarget = null;
 
     const els = {
       lobbyScreen: document.getElementById('lobby-screen'),
@@ -378,19 +457,81 @@
       gameBanner: document.getElementById('game-banner'),
       roomTitle: document.getElementById('active-room-title'),
       playerMeta: document.getElementById('active-player-meta'),
+      led: document.getElementById('led'),
       leaveBtn: document.getElementById('leave-lobby-btn'),
-      dial: document.getElementById('dial'),
-      dialPhase: document.getElementById('dial-phase'),
-      myHp: document.getElementById('my-hp'),
+      uiHp: document.getElementById('ui-hp'),
+      uiPlayers: document.getElementById('ui-players'),
+      uiAtkMod: document.getElementById('ui-atk-mod'),
+      uiDefMod: document.getElementById('ui-def-mod'),
+      wAtk: document.getElementById('w-atk'),
+      wDef: document.getElementById('w-def'),
+      defBoxBtn: document.getElementById('def-box-btn'),
       dialStatus: document.getElementById('dial-status'),
-      fightersStrip: document.getElementById('fighters-strip'),
       startBtn: document.getElementById('start-btn'),
       attackBtn: document.getElementById('attack-btn'),
       defendBtn: document.getElementById('defend-btn'),
+      commentaryLog: document.getElementById('commentary-log'),
       chatLog: document.getElementById('chat-log'),
       chatForm: document.getElementById('chat-form'),
       chatInput: document.getElementById('chat-input')
     };
+
+    function spinWheel(el, finalVal, cb) {
+      let ticks = 0;
+      const timer = setInterval(() => {
+        el.textContent = String(Math.floor(Math.random() * 20) + 1);
+        ticks += 1;
+        if (ticks >= 14) {
+          clearInterval(timer);
+          el.textContent = String(finalVal);
+          if (cb) cb();
+        }
+      }, 48);
+    }
+
+    function pushCommentary(text, cls = '') {
+      commentaryLines.push({ text, cls });
+      if (commentaryLines.length > 30) commentaryLines = commentaryLines.slice(-30);
+      els.commentaryLog.innerHTML = commentaryLines
+        .map(l => `<div class="c-line ${l.cls}">${l.text}</div>`)
+        .join('');
+      els.commentaryLog.scrollTop = els.commentaryLog.scrollHeight;
+    }
+
+    function digestSysChat(chat) {
+      const sysMsgs = (chat || []).filter(m => m.sender === 'SYS');
+      if (!sysMsgs.length) return;
+      const latest = sysMsgs[sysMsgs.length - 1];
+      const stamp = `${latest.t || ''}:${latest.text || ''}`;
+      if (stamp === lastSysStamp) return;
+      lastSysStamp = stamp;
+
+      const atkMatch = latest.text.match(/(\w+) rolled (\d+) \(DMG (\d+)\) against (\w+)/);
+      if (atkMatch) {
+        const [, who, roll, dmg, target] = atkMatch;
+        spinWheel(els.wAtk, Number(roll));
+        const cls = Number(roll) >= 18 ? 'warn' : 'hit';
+        const line = Number(roll) >= 18
+          ? `${pick(PHRASES.crit)} (${who} ${roll} -> ${target})`
+          : `${who} rolled ${roll} on ${target} (${dmg} DMG).`;
+        pushCommentary(line, cls);
+        return;
+      }
+
+      const defMatch = latest.text.match(/(\w+) rolled DEF (\d+), took (\d+) DMG \((\d+) HP left\)/);
+      if (defMatch) {
+        const [, who, defRoll, taken, hpLeft] = defMatch;
+        spinWheel(els.wDef, Number(defRoll));
+        const nTaken = Number(taken);
+        const line = nTaken === 0
+          ? `${pick(PHRASES.block)} (${who} DEF ${defRoll})`
+          : `${nTaken === 1 ? pick(PHRASES.close) : pick(PHRASES.hit)} ${who} ${hpLeft}HP.`;
+        pushCommentary(line, nTaken === 0 ? 'block' : 'hit');
+        return;
+      }
+
+      pushCommentary(latest.text, 'warn');
+    }
 
     function normalizeCode(raw) {
       return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
@@ -404,21 +545,14 @@
     }
 
     function showBanner(el, msg) {
-      if (!msg) {
-        el.textContent = '';
-        el.classList.remove('show');
-        return;
-      }
+      if (!msg) { el.textContent = ''; el.classList.remove('show'); return; }
       el.textContent = msg;
       el.classList.add('show');
     }
 
     function joinRoom(rawCode) {
       const code = normalizeCode(rawCode);
-      if (!code) {
-        showBanner(els.lobbyBanner, 'Enter a lobby name first.');
-        return;
-      }
+      if (!code) { showBanner(els.lobbyBanner, 'Enter a lobby name first.'); return; }
       manualLeave = false;
       showBanner(els.lobbyBanner, '');
       showBanner(els.gameBanner, '');
@@ -438,34 +572,16 @@
     function renderLobbies() {
       const list = Array.isArray(latestLobbies) ? latestLobbies : [];
       els.lobbyCountBadge.textContent = String(list.length);
-
-      if (!list.length) {
-        els.lobbyList.innerHTML = '<div class="muted">No active lobbies yet.</div>';
-        return;
-      }
-
+      if (!list.length) { els.lobbyList.innerHTML = '<div class="muted">No active lobbies yet.</div>'; return; }
       els.lobbyList.innerHTML = '';
       for (const room of list) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'lobby-item' + (room.code === currentRoom ? ' active' : '');
-
-        const nameSpan = document.createElement('span');
-        nameSpan.textContent = room.code;
-
         const count = typeof room.connected === 'number' ? room.connected : (room.players || 0);
-        const badgeSpan = document.createElement('span');
-        badgeSpan.className = 'badge' + (room.sleeping ? ' sleep' : '');
-        if (room.sleeping) {
-          badgeSpan.textContent = 'SLEEP';
-        } else {
-          badgeSpan.textContent = `${count}p${room.started ? ' • LIVE' : ''}`;
-        }
-
-        btn.append(nameSpan, badgeSpan);
-        btn.addEventListener('click', () => {
-          if (room.code !== currentRoom) joinRoom(room.code);
-        });
+        const badgeText = room.sleeping ? 'SLEEP' : `${count}p${room.started ? ' • LIVE' : ''}`;
+        btn.innerHTML = `<span>${room.code}</span><span class="badge ${room.sleeping ? 'sleep' : ''}">${badgeText}</span>`;
+        btn.addEventListener('click', () => { if (room.code !== currentRoom) joinRoom(room.code); });
         els.lobbyList.appendChild(btn);
       }
     }
@@ -475,10 +591,7 @@
       if (manualLeave && state.roomCode === currentRoom) return;
 
       const players = Array.isArray(state.players) ? state.players : [];
-      if (players.length === 0) {
-        returnToLobbyScreen(`Lobby ${state.roomCode} closed.`);
-        return;
-      }
+      if (players.length === 0) { returnToLobbyScreen(`Lobby ${state.roomCode} closed.`); return; }
 
       currentRoom = state.roomCode;
       sessionStorage.setItem(STORAGE_ROOM_KEY, currentRoom);
@@ -487,28 +600,27 @@
       const me = players.find(p => p.token === token);
       if (me) {
         myPid = me.pid;
-        els.myHp.textContent = String(me.hp ?? 50);
+        els.uiHp.textContent = `HP: ${me.hp ?? 50}`;
+        els.uiAtkMod.textContent = `ATK PEN: -${me.atkPenalty ?? 0}`;
+        els.uiDefMod.textContent = `DEF PEN: -${me.defPenalty ?? 0}`;
       }
-
-      els.roomTitle.textContent = state.roomCode;
-      els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
 
       const connectedCount = players.filter(p => p.connected !== false).length;
-      els.dial.classList.toggle('waiting', !state.started);
-      els.dialPhase.textContent = state.started ? 'LIVE MATCH' : 'STANDBY';
-
-      els.fightersStrip.innerHTML = '';
-      for (const p of players) {
-        const pill = document.createElement('span');
-        const isTurn = state.started && state.currentTurnId === p.token;
-        const isSleep = p.connected === false;
-        pill.className = 'fighter-pill' + (isTurn ? ' turn' : '') + (isSleep ? ' sleep' : '');
-        pill.textContent = `${p.pid} ${p.hp}HP${isSleep ? ' ZZ' : ''}`;
-        els.fightersStrip.appendChild(pill);
-      }
+      els.activeRoomTitle.textContent = state.roomCode;
+      els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
+      els.uiPlayers.textContent = `${connectedCount}p`;
 
       const isMyTurn = Boolean(state.started && state.currentTurnId === token);
       const hasPendingAttack = Boolean(state.pendingAttack && state.pendingAttack.targetToken === token);
+      currentPendingTarget = hasPendingAttack ? state.pendingAttack.targetToken : null;
+
+      els.led.classList.toggle('alert', hasPendingAttack);
+      els.defBoxBtn.classList.toggle('tappable', hasPendingAttack);
+
+      if (state.pendingAttack) {
+        els.wAtk.textContent = String(state.pendingAttack.rawRoll ?? '-');
+        if (hasPendingAttack) els.wDef.textContent = 'TAP';
+      }
 
       els.startBtn.disabled = state.started || connectedCount < 2;
       els.attackBtn.disabled = !isMyTurn || hasPendingAttack;
@@ -517,7 +629,7 @@
       if (!state.started) {
         els.dialStatus.textContent = connectedCount < 2 ? 'Need 2+ online players' : 'Ready — INIT match';
       } else if (hasPendingAttack) {
-        els.dialStatus.textContent = `Incoming ${state.pendingAttack.dmg} DMG — DEF!`;
+        els.dialStatus.textContent = `Tap DEF (${state.pendingAttack.dmg} DMG)`;
       } else if (isMyTurn) {
         els.dialStatus.textContent = 'Your turn — ATK!';
       } else {
@@ -526,26 +638,24 @@
       }
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
-      els.chatLog.innerHTML = '';
-      for (const m of chat) {
-        const div = document.createElement('div');
-        div.className = 'msg' + (m.sender === 'SYS' ? ' sys' : '');
-        const who = document.createElement('span');
-        who.className = 'who';
-        who.textContent = `${m.sender || 'SYS'}:`;
-        const txt = document.createElement('span');
-        txt.textContent = m.text || '';
-        div.append(who, txt);
-        els.chatLog.appendChild(div);
-      }
+      digestSysChat(chat);
+      els.chatLog.innerHTML = chat.map(m =>
+        `<div class="msg ${m.sender === 'SYS' ? 'sys' : ''}"><span class="who">${m.sender || 'SYS'}:</span><span>${m.text || ''}</span></div>`
+      ).join('');
       els.chatLog.scrollTop = els.chatLog.scrollHeight;
     }
 
-    els.createForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      joinRoom(els.lobbyNameInput.value);
-    });
+    function triggerDefend() {
+      if (!currentRoom || !currentPendingTarget) return;
+      socket.emit('defend', { roomCode: currentRoom, token });
+    }
 
+    els.defBoxBtn.addEventListener('click', triggerDefend);
+    els.defendBtn.addEventListener('click', triggerDefend);
+    els.attackBtn.addEventListener('click', () => currentRoom && socket.emit('attack', { roomCode: currentRoom, token }));
+    els.startBtn.addEventListener('click', () => currentRoom && socket.emit('start_game', { roomCode: currentRoom, token }));
+
+    els.createForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.lobbyNameInput.value); });
     els.leaveBtn.addEventListener('click', () => {
       manualLeave = true;
       const roomToLeave = currentRoom;
@@ -554,17 +664,6 @@
       token = '';
       returnToLobbyScreen('You left the lobby.');
     });
-
-    els.startBtn.addEventListener('click', () => {
-      if (currentRoom) socket.emit('start_game', { roomCode: currentRoom, token });
-    });
-    els.attackBtn.addEventListener('click', () => {
-      if (currentRoom) socket.emit('attack', { roomCode: currentRoom, token });
-    });
-    els.defendBtn.addEventListener('click', () => {
-      if (currentRoom) socket.emit('defend', { roomCode: currentRoom, token });
-    });
-
     els.chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = els.chatInput.value.trim();
@@ -582,53 +681,27 @@
         socket.emit('join_room', { roomCode: savedRoom, token: token || undefined });
       }
     });
-
-    socket.on('assigned_id', (payload) => {
-      if (payload && payload.token) {
-        token = payload.token;
-        sessionStorage.setItem(STORAGE_TOKEN_KEY, token);
-      }
-      if (payload && payload.pid) myPid = payload.pid;
+    socket.on('assigned_id', (p) => {
+      if (p?.token) { token = p.token; sessionStorage.setItem(STORAGE_TOKEN_KEY, token); }
+      if (p?.pid) myPid = p.pid;
     });
-
-    socket.on('lobby_list', (list) => {
-      latestLobbies = Array.isArray(list) ? list : [];
-      renderLobbies();
-    });
-
+    socket.on('lobby_list', (list) => { latestLobbies = Array.isArray(list) ? list : []; renderLobbies(); });
     socket.on('state', (state) => {
-      if (Array.isArray(state?.lobbies)) {
-        latestLobbies = state.lobbies;
-        renderLobbies();
-      }
-      if (!currentRoom || state.roomCode === currentRoom) {
-        renderState(state);
-      }
+      if (Array.isArray(state?.lobbies)) { latestLobbies = state.lobbies; renderLobbies(); }
+      if (!currentRoom || state.roomCode === currentRoom) renderState(state);
     });
-
-    socket.on('room_closed', (payload) => {
-      if (!payload?.roomCode || payload.roomCode === currentRoom) {
-        returnToLobbyScreen(`Lobby ${payload?.roomCode || ''} closed (${payload?.reason || 'expired'}).`);
+    socket.on('room_closed', (p) => {
+      if (!p?.roomCode || p.roomCode === currentRoom) {
+        returnToLobbyScreen(`Lobby ${p?.roomCode || ''} closed (${p?.reason || 'expired'}).`);
       }
     });
-
-    socket.on('game_over', (payload) => {
-      showBanner(els.gameBanner, `Match over — winner: ${payload?.winner || 'NONE'}`);
-    });
-
-    socket.on('error_msg', (msg) => {
-      const target = currentRoom ? els.gameBanner : els.lobbyBanner;
-      showBanner(target, String(msg || 'Error'));
-    });
+    socket.on('game_over', (p) => showBanner(els.gameBanner, `Match over — winner: ${p?.winner || 'NONE'}`));
+    socket.on('error_msg', (msg) => showBanner(currentRoom ? els.gameBanner : els.lobbyBanner, String(msg || 'Error')));
 
     const urlRoom = new URLSearchParams(location.search).get('room');
-    if (urlRoom) {
-      joinRoom(urlRoom);
-    } else if (currentRoom && token) {
-      showScreen('game');
-    } else {
-      showScreen('lobby');
-    }
+    if (urlRoom) joinRoom(urlRoom);
+    else if (currentRoom && token) showScreen('game');
+    else showScreen('lobby');
   </script>
 </body>
 </html>
