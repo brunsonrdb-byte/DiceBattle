@@ -939,9 +939,8 @@
       if (els.uiPlayers) els.uiPlayers.textContent = `${countForBar}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
-          if (!isRollingAnim) {
-        maybeTriggerHazardFromChat(chat, me);
-      }
+          // Critical hits will be triggered by server combat events,
+// never by chat history.
       digestBanter(chat);
       if (els.chatLog) {
         els.chatLog.innerHTML = chat.map(m =>
