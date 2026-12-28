@@ -1076,6 +1076,25 @@ socket.emit('defend', {
       socket.emit('chat', { roomCode: currentRoom, token, text });
       if (els.chatInput) els.chatInput.value = '';
     });
+        socket.on('critical_hit', (result) => {
+      if (result.roomCode !== currentRoom) return;
+
+      ensurePlayerGrid(currentRoom, token);
+
+      hazardModal = {
+        dmgTaken: result.damageTaken,
+        step: 'col',
+        col: null,
+        row: null,
+        tile: '',
+        status: '>5 DMG! Roll D6 COL'
+      };
+
+      // The grid will appear after the defense animation finishes.
+      if (!isRollingAnim) {
+        renderHazardGrid();
+      }
+    });
     socket.on('attack_roll_result', (result) => {
       if (!waitingForAttackRoll) return;
 
