@@ -259,6 +259,59 @@
     .ui-btn.primary { background: var(--success); color: #042016; border-color: var(--success); }
     .ui-btn.danger { border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
 
+    /* 6x6 Hazard Grid Overlay */
+    .hazard-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px;
+      gap: 3px;
+    }
+    .hazard-title {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--danger);
+      letter-spacing: 0.5px;
+    }
+    .grid-6x6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2px;
+      width: 186px;
+      height: 150px;
+    }
+    .tile-6 {
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .tile-6.tile-A { background: rgba(251, 113, 133, 0.25); border-color: rgba(251, 113, 133, 0.7); color: #fecdd3; }
+    .tile-6.tile-D { background: rgba(56, 189, 248, 0.25); border-color: rgba(56, 189, 248, 0.7); color: #bae6fd; }
+    .tile-6.tile-H { background: rgba(250, 204, 21, 0.32); border-color: var(--warn); color: #fef08a; }
+    .tile-6.hit-cell {
+      outline: 2px solid #fff;
+      box-shadow: 0 0 10px #fff;
+      z-index: 2;
+    }
+    .hazard-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9px;
+      color: var(--warn);
+    }
+
     .chat-card {
       width: 100%;
       max-width: 520px;
@@ -386,6 +439,11 @@
     let latestBanter = 'Roll for Initiative to ready up.';
     let isRollingAnim = false;
 
+    // Per-lobby, per-player locked 6x6 hazard grid
+    let hazardGrid = null;
+    let hazardGridKey = '';
+    let hazardModal = null; // { dmgTaken, step: 'col'|'row'|'done', col, row, tile, status }
+
     const els = {
       lobbyScreen: document.getElementById('lobby-screen'),
       gameScreen: document.getElementById('game-screen'),
@@ -415,6 +473,62 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    // Deterministic seeded PRNG so each player's 6x6 grid stays fixed for the whole lobby
+    function seededRng(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i += 1) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return () => {
+        h += 0x6d2b79f5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function ensurePlayerGrid(roomCode, playerToken) {
+      if (!roomCode || !playerToken) return null;
+      const key = `${roomCode}::${playerToken}`;
+      if (hazardGrid && hazardGridKey === key) return hazardGrid;
+
+      const rng = seededRng(key);
+      const cells = Array(36).fill('');
+      const indices = Array.from({ length: 36 }, (_, i) => i);
+      for (let i = indices.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(rng() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+
+      let cursor = 0;
+      for (let i = 0; i < 4; i += 1) cells[indices[cursor++]] = 'A';
+      for (let i = 0; i < 4; i += 1) cells[indices[cursor++]] = 'D';
+      cells[indices[cursor++]] = 'H';
+
+      hazardGrid = cells;
+      hazardGridKey = key;
+      return hazardGrid;
+    }
+
+    function rollD6() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function spinD6(el, finalVal, cb) {
+      if (!el) return cb && cb();
+      let ticks = 0;
+      const timer = setInterval(() => {
+        el.textContent = String(rollD6());
+        ticks += 1;
+        if (ticks >= 10) {
+          clearInterval(timer);
+          el.textContent = String(finalVal);
+          if (cb) cb();
+        }
+      }, 55);
     }
 
     function spinNumber(el, finalVal, cb) {
@@ -479,15 +593,20 @@
       const code = normalizeCode(rawCode);
       if (!code) { showBanner(els.lobbyBanner, 'Enter a lobby name first.'); return; }
       manualLeave = false;
+      hazardModal = null;
       showBanner(els.lobbyBanner, '');
       showBanner(els.gameBanner, '');
       currentRoom = code;
       sessionStorage.setItem(STORAGE_ROOM_KEY, code);
+      ensurePlayerGrid(currentRoom, token);
       socket.emit('join_room', { roomCode: code, token: token || undefined });
       showScreen('game');
     }
     function returnToLobbyScreen(reason = '') {
       currentRoom = '';
+      hazardGrid = null;
+      hazardGridKey = '';
+      hazardModal = null;
       sessionStorage.removeItem(STORAGE_ROOM_KEY);
       showScreen('lobby');
       if (reason) showBanner(els.lobbyBanner, reason);
@@ -509,6 +628,107 @@
         btn.addEventListener('click', () => { if (room.code !== currentRoom) joinRoom(room.code); });
         els.lobbyList.appendChild(btn);
       }
+    }
+
+    function maybeTriggerHazardFromChat(chat, me) {
+      if (!me || hazardModal || isRollingAnim) return;
+      const sysMsgs = (chat || []).filter(m => m && m.sender === 'SYS');
+      if (!sysMsgs.length) return;
+      const latest = sysMsgs[sysMsgs.length - 1];
+      const stamp = `${latest.t || ''}:${latest.text || ''}`;
+      if (stamp === lastSysStamp) return;
+
+      const match = String(latest.text || '').match(/^(\w+) rolled DEF \d+, took (\d+) DMG \((\d+) HP left\)\./);
+      if (!match) return;
+      const [, who, dmgStr, hpLeftStr] = match;
+      if (who !== me.pid) return;
+      const dmgTaken = Number(dmgStr);
+      const hpLeft = Number(hpLeftStr);
+      if (dmgTaken > 5 && hpLeft > 0) {
+        ensurePlayerGrid(currentRoom, token);
+        hazardModal = {
+          dmgTaken,
+          step: 'col',
+          col: null,
+          row: null,
+          tile: '',
+          status: `>${5} DMG! Roll D6 COL`
+        };
+      }
+    }
+
+    function renderHazardGrid() {
+      const grid = ensurePlayerGrid(currentRoom, token);
+      if (!grid || !hazardModal || !els.viewport) return;
+
+      const tilesHtml = grid.map((val, idx) => {
+        const r = Math.floor(idx / 6) + 1;
+        const c = (idx % 6) + 1;
+        const isHit = hazardModal.row === r && hazardModal.col === c;
+        const cls = ['tile-6', val ? `tile-${val}` : '', isHit ? 'hit-cell' : ''].filter(Boolean).join(' ');
+        return `<div class="${cls}" title="R${r} C${c}">${val || ''}</div>`;
+      }).join('');
+
+      const btnLabel = hazardModal.step === 'col'
+        ? 'Roll Col (d6)'
+        : hazardModal.step === 'row'
+          ? 'Roll Row (d6)'
+          : 'Done';
+
+      els.viewport.innerHTML = `
+        <div class="hazard-wrap">
+          <div class="hazard-title">6×6 HAZARD (${hazardModal.dmgTaken} DMG)</div>
+          <div class="grid-6x6">${tilesHtml}</div>
+          <div class="hazard-footer">
+            <span id="hz-status">${escapeHtml(hazardModal.status)}</span>
+            <button id="hz-roll-btn" class="ui-btn primary" style="padding:4px 8px;font-size:9px;" type="button">${btnLabel}</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('hz-roll-btn')?.addEventListener('click', () => {
+        if (isRollingAnim || !hazardModal) return;
+        if (hazardModal.step === 'done') {
+          hazardModal = null;
+          socket.emit('join_room', { roomCode: currentRoom, token });
+          return;
+        }
+        isRollingAnim = true;
+        const statusEl = document.getElementById('hz-status');
+        if (hazardModal.step === 'col') {
+          const finalCol = rollD6();
+          spinD6(statusEl, finalCol, () => {
+            hazardModal.col = finalCol;
+            hazardModal.step = 'row';
+            hazardModal.status = `C${finalCol} • Roll Row`;
+            isRollingAnim = false;
+            renderHazardGrid();
+          });
+        } else if (hazardModal.step === 'row') {
+          const finalRow = rollD6();
+          spinD6(statusEl, finalRow, () => {
+            hazardModal.row = finalRow;
+            hazardModal.step = 'done';
+            const idx = (finalRow - 1) * 6 + (hazardModal.col - 1);
+            const tile = grid[idx] || 'SAFE';
+            hazardModal.tile = tile;
+            if (tile === 'A') {
+              hazardModal.status = `(${hazardModal.col},${finalRow}) A: +1 ATK PEN`;
+              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'A', col: hazardModal.col, row: finalRow });
+            } else if (tile === 'D') {
+              hazardModal.status = `(${hazardModal.col},${finalRow}) D: +1 DEF PEN`;
+              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'D', col: hazardModal.col, row: finalRow });
+            } else if (tile === 'H') {
+              hazardModal.status = `(${hazardModal.col},${finalRow}) H: INSTA KO!`;
+              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'H', col: hazardModal.col, row: finalRow });
+            } else {
+              hazardModal.status = `(${hazardModal.col},${finalRow}) Safe!`;
+            }
+            isRollingAnim = false;
+            renderHazardGrid();
+          });
+        }
+      });
     }
 
     function renderState(state) {
@@ -533,6 +753,8 @@
         if (els.uiDefMod) els.uiDefMod.textContent = `DEF PEN: -${me.defPenalty ?? 0}`;
       }
 
+      ensurePlayerGrid(currentRoom, token);
+
       const connected = players.filter(p => p && p.connected !== false);
       const countForBar = connected.length || players.length;
       if (els.roomTitle) els.roomTitle.textContent = state.roomCode;
@@ -540,6 +762,7 @@
       if (els.uiPlayers) els.uiPlayers.textContent = `${countForBar}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
+      maybeTriggerHazardFromChat(chat, me);
       digestBanter(chat);
       if (els.chatLog) {
         els.chatLog.innerHTML = chat.map(m =>
@@ -554,6 +777,11 @@
       els.led?.classList.toggle('alert', isDefender);
 
       if (!els.viewport) return;
+
+      if (hazardModal && !isRollingAnim) {
+        renderHazardGrid();
+        return;
+      }
 
       if (!state.started) {
         const roster = connected.length ? connected : players;
@@ -673,6 +901,7 @@
     socket.on('assigned_id', (p) => {
       if (p?.token) { token = p.token; sessionStorage.setItem(STORAGE_TOKEN_KEY, token); }
       if (p?.pid) myPid = p.pid;
+      if (currentRoom && token) ensurePlayerGrid(currentRoom, token);
     });
     socket.on('lobby_list', (list) => { latestLobbies = Array.isArray(list) ? list : []; renderLobbies(); });
     socket.on('state', (state) => {
