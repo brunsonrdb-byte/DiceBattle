@@ -85,8 +85,13 @@
       border-color: var(--accent);
       box-shadow: inset 0 0 0 1px var(--accent);
     }
+    .lobby-item.locked {
+      opacity: 0.72;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
     .badge { font-size: 11px; color: var(--muted); white-space: nowrap; }
     .badge.sleep { color: var(--sleep); }
+    .badge.lock { color: var(--warn); }
     .screen { display: none; }
     .screen.active { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 
@@ -121,6 +126,59 @@
       background: #060913;
       color: var(--text);
       font-size: 13px;
+    }
+
+    /* Compact 3-Letter Arcade Handle Reel */
+    .handle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #060913;
+      border: 1px solid var(--border);
+    }
+    .handle-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .reels {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .reel {
+      width: 42px;
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .reel-btn {
+      width: 100%;
+      border: 0;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1;
+      padding: 3px 0;
+      cursor: pointer;
+    }
+    .reel-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
+    .reel-char {
+      font-size: 18px;
+      font-weight: 800;
+      padding: 4px 0;
+      color: var(--accent);
+      letter-spacing: 0.04em;
     }
 
     .hardware-shell {
@@ -370,8 +428,17 @@
         <div class="create-card">
           <div>
             <h1 style="margin:0 0 4px; font-size:20px;">ORBITAL DICE.20</h1>
-            <div class="muted">Create a lobby with any name, or pick one from the left sidebar.</div>
+            <div class="muted">Pick your 3-char callsign, then create or join an unlocked lobby.</div>
           </div>
+
+          <div class="handle-box">
+            <div>
+              <div class="handle-label">Callsign</div>
+              <div class="muted" style="font-size:11px;">Swipe or tap reels</div>
+            </div>
+            <div id="handle-reels" class="reels"></div>
+          </div>
+
           <div id="lobby-banner" class="banner"></div>
           <form id="create-lobby-form" class="row">
             <input id="custom-lobby-name" type="text" maxlength="20" placeholder="Lobby name (e.g. TEST)" autocomplete="off" />
@@ -382,7 +449,11 @@
 
       <section id="game-screen" class="screen">
         <div class="stage-bar">
-          <div><strong id="active-room-title">LOBBY</strong> <span id="active-player-meta"></span></div>
+          <div>
+            <strong id="active-room-title">LOBBY</strong>
+            <span id="active-lock-badge" class="badge lock" style="display:none;">• LOCKED</span>
+            <span id="active-player-meta"></span>
+          </div>
           <button id="leave-lobby-btn" class="ui-btn danger" type="button">Leave</button>
         </div>
 
@@ -421,6 +492,8 @@
     const socket = io();
     const STORAGE_TOKEN_KEY = 'dice_token';
     const STORAGE_ROOM_KEY = 'dice_room';
+    const STORAGE_HANDLE_KEY = 'dice_handle';
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
 
     const WITTY = {
       hit: ['Steel meets bone—solid strike!', 'Right past their guard. Ouch.', 'That’s gonna leave a bruise.', 'Calculated brutality.'],
@@ -430,30 +503,38 @@
     };
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+    function normalizeHandle(raw) {
+      const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 3);
+      return (cleaned || 'ACE').padEnd(3, 'A');
+    }
+
     let token = sessionStorage.getItem(STORAGE_TOKEN_KEY) || '';
     let currentRoom = sessionStorage.getItem(STORAGE_ROOM_KEY) || '';
+    let myHandle = normalizeHandle(localStorage.getItem(STORAGE_HANDLE_KEY) || 'ACE');
     let myPid = '';
     let latestLobbies = [];
     let manualLeave = false;
     let lastSysStamp = '';
     let latestBanter = 'Roll for Initiative to ready up.';
     let isRollingAnim = false;
+    let currentRoomLocked = false;
 
-    // Per-lobby, per-player locked 6x6 hazard grid
     let hazardGrid = null;
     let hazardGridKey = '';
-    let hazardModal = null; // { dmgTaken, step: 'col'|'row'|'done', col, row, tile, status }
+    let hazardModal = null;
 
     const els = {
       lobbyScreen: document.getElementById('lobby-screen'),
       gameScreen: document.getElementById('game-screen'),
       lobbyList: document.getElementById('lobby-sidebar-list'),
       lobbyCountBadge: document.getElementById('lobby-count-badge'),
+      handleReels: document.getElementById('handle-reels'),
       createForm: document.getElementById('create-lobby-form'),
       lobbyNameInput: document.getElementById('custom-lobby-name'),
       lobbyBanner: document.getElementById('lobby-banner'),
       gameBanner: document.getElementById('game-banner'),
       roomTitle: document.getElementById('active-room-title'),
+      lockBadge: document.getElementById('active-lock-badge'),
       playerMeta: document.getElementById('active-player-meta'),
       led: document.getElementById('led'),
       leaveBtn: document.getElementById('leave-lobby-btn'),
@@ -475,7 +556,64 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Deterministic seeded PRNG so each player's 6x6 grid stays fixed for the whole lobby
+    function stepReel(slotIdx, delta) {
+      const chars = myHandle.split('');
+      const curIdx = Math.max(0, ALPHABET.indexOf(chars[slotIdx] || 'A'));
+      const nextIdx = (curIdx + delta + ALPHABET.length) % ALPHABET.length;
+      chars[slotIdx] = ALPHABET[nextIdx];
+      myHandle = chars.join('');
+      localStorage.setItem(STORAGE_HANDLE_KEY, myHandle);
+      renderHandleReels();
+      if (currentRoom && !currentRoomLocked) {
+        socket.emit('set_handle', { roomCode: currentRoom, token, handle: myHandle });
+      }
+    }
+
+    function renderHandleReels() {
+      if (!els.handleReels) return;
+      els.handleReels.innerHTML = '';
+      for (let i = 0; i < 3; i += 1) {
+        const reel = document.createElement('div');
+        reel.className = 'reel';
+
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'reel-btn';
+        up.textContent = '▲';
+        up.addEventListener('click', () => stepReel(i, -1));
+
+        const ch = document.createElement('div');
+        ch.className = 'reel-char';
+        ch.textContent = myHandle[i] || 'A';
+
+        const down = document.createElement('button');
+        down.type = 'button';
+        down.className = 'reel-btn';
+        down.textContent = '▼';
+        down.addEventListener('click', () => stepReel(i, 1));
+
+        let startY = null;
+        reel.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          startY = e.clientY;
+          reel.setPointerCapture(e.pointerId);
+        });
+        reel.addEventListener('pointermove', (e) => {
+          if (startY === null) return;
+          const dy = e.clientY - startY;
+          if (Math.abs(dy) >= 18) {
+            stepReel(i, dy > 0 ? 1 : -1);
+            startY = e.clientY;
+          }
+        });
+        reel.addEventListener('pointerup', () => { startY = null; });
+        reel.addEventListener('pointercancel', () => { startY = null; });
+
+        reel.append(up, ch, down);
+        els.handleReels.appendChild(reel);
+      }
+    }
+
     function seededRng(seedStr) {
       let h = 2166136261 >>> 0;
       for (let i = 0; i < seedStr.length; i += 1) {
@@ -592,6 +730,13 @@
     function joinRoom(rawCode) {
       const code = normalizeCode(rawCode);
       if (!code) { showBanner(els.lobbyBanner, 'Enter a lobby name first.'); return; }
+
+      const summary = latestLobbies.find(r => r && r.code === code);
+      if (summary?.locked && !currentRoom) {
+        showBanner(els.lobbyBanner, `Lobby ${code} is locked — match already started.`);
+        return;
+      }
+
       manualLeave = false;
       hazardModal = null;
       showBanner(els.lobbyBanner, '');
@@ -599,11 +744,12 @@
       currentRoom = code;
       sessionStorage.setItem(STORAGE_ROOM_KEY, code);
       ensurePlayerGrid(currentRoom, token);
-      socket.emit('join_room', { roomCode: code, token: token || undefined });
+      socket.emit('join_room', { roomCode: code, token: token || undefined, handle: myHandle });
       showScreen('game');
     }
     function returnToLobbyScreen(reason = '') {
       currentRoom = '';
+      currentRoomLocked = false;
       hazardGrid = null;
       hazardGridKey = '';
       hazardModal = null;
@@ -619,13 +765,22 @@
       els.lobbyList.innerHTML = '';
       for (const room of list) {
         if (!room || !room.code) continue;
+        const isLocked = Boolean(room.locked || room.started);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'lobby-item' + (room.code === currentRoom ? ' active' : '');
+        btn.className = 'lobby-item' + (room.code === currentRoom ? ' active' : '') + (isLocked && room.code !== currentRoom ? ' locked' : '');
         const count = typeof room.connected === 'number' ? room.connected : (room.players || 0);
-        const badgeText = room.sleeping ? 'SLEEP' : `${count}p${room.started ? ' • LIVE' : ''}`;
-        btn.innerHTML = `<span>${escapeHtml(room.code)}</span><span class="badge ${room.sleeping ? 'sleep' : ''}">${escapeHtml(badgeText)}</span>`;
-        btn.addEventListener('click', () => { if (room.code !== currentRoom) joinRoom(room.code); });
+        const badgeText = room.sleeping
+          ? 'SLEEP'
+          : `${count}p${isLocked ? ' • LOCKED' : ''}`;
+        btn.innerHTML = `<span>${escapeHtml(room.code)}</span><span class="badge ${room.sleeping ? 'sleep' : (isLocked ? 'lock' : '')}">${escapeHtml(badgeText)}</span>`;
+        btn.addEventListener('click', () => {
+          if (isLocked && room.code !== currentRoom) {
+            showBanner(els.lobbyBanner, `Lobby ${room.code} is locked — initiative set.`);
+            return;
+          }
+          if (room.code !== currentRoom) joinRoom(room.code);
+        });
         els.lobbyList.appendChild(btn);
       }
     }
@@ -638,10 +793,11 @@
       const stamp = `${latest.t || ''}:${latest.text || ''}`;
       if (stamp === lastSysStamp) return;
 
+      const label = me.handle || me.pid;
       const match = String(latest.text || '').match(/^(\w+) rolled DEF \d+, took (\d+) DMG \((\d+) HP left\)\./);
       if (!match) return;
       const [, who, dmgStr, hpLeftStr] = match;
-      if (who !== me.pid) return;
+      if (who !== label && who !== me.pid) return;
       const dmgTaken = Number(dmgStr);
       const hpLeft = Number(hpLeftStr);
       if (dmgTaken > 5 && hpLeft > 0) {
@@ -652,7 +808,7 @@
           col: null,
           row: null,
           tile: '',
-          status: `>${5} DMG! Roll D6 COL`
+          status: '>5 DMG! Roll D6 COL'
         };
       }
     }
@@ -690,7 +846,7 @@
         if (isRollingAnim || !hazardModal) return;
         if (hazardModal.step === 'done') {
           hazardModal = null;
-          socket.emit('join_room', { roomCode: currentRoom, token });
+          socket.emit('join_room', { roomCode: currentRoom, token, handle: myHandle });
           return;
         }
         isRollingAnim = true;
@@ -712,15 +868,9 @@
             const idx = (finalRow - 1) * 6 + (hazardModal.col - 1);
             const tile = grid[idx] || 'SAFE';
             hazardModal.tile = tile;
-            if (tile === 'A') {
-              hazardModal.status = `(${hazardModal.col},${finalRow}) A: +1 ATK PEN`;
-              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'A', col: hazardModal.col, row: finalRow });
-            } else if (tile === 'D') {
-              hazardModal.status = `(${hazardModal.col},${finalRow}) D: +1 DEF PEN`;
-              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'D', col: hazardModal.col, row: finalRow });
-            } else if (tile === 'H') {
-              hazardModal.status = `(${hazardModal.col},${finalRow}) H: INSTA KO!`;
-              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile: 'H', col: hazardModal.col, row: finalRow });
+            if (tile === 'A' || tile === 'D' || tile === 'H') {
+              hazardModal.status = `(${hazardModal.col},${finalRow}) ${tile}: ${tile === 'H' ? 'INSTA KO!' : `+1 ${tile} PEN`}`;
+              socket.emit('hazard_hit', { roomCode: currentRoom, token, tile, col: hazardModal.col, row: finalRow });
             } else {
               hazardModal.status = `(${hazardModal.col},${finalRow}) Safe!`;
             }
@@ -742,6 +892,7 @@
       }
 
       currentRoom = state.roomCode;
+      currentRoomLocked = Boolean(state.locked || state.started);
       sessionStorage.setItem(STORAGE_ROOM_KEY, currentRoom);
       showScreen('game');
 
@@ -758,7 +909,9 @@
       const connected = players.filter(p => p && p.connected !== false);
       const countForBar = connected.length || players.length;
       if (els.roomTitle) els.roomTitle.textContent = state.roomCode;
-      if (els.playerMeta) els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
+      if (els.lockBadge) els.lockBadge.style.display = currentRoomLocked ? 'inline' : 'none';
+      const myTag = me?.handle || myHandle || myPid;
+      if (els.playerMeta) els.playerMeta.textContent = myTag ? `YOU: ${myTag}` : '';
       if (els.uiPlayers) els.uiPlayers.textContent = `${countForBar}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
@@ -787,7 +940,7 @@
         const roster = connected.length ? connected : players;
         const readyCount = roster.filter(p => p && p.ready).length;
         const meReady = Boolean(me && me.ready);
-        const pills = roster.map(p => `${escapeHtml(p.pid || 'P')}${p.ready ? `(${p.initiative ?? '✓'})` : ''}`).join(' ');
+        const pills = roster.map(p => `${escapeHtml(p.handle || p.pid || 'P')}${p.ready ? `(${p.initiative ?? '✓'})` : ''}`).join(' ');
         els.viewport.innerHTML = `
           <div style="font-size:10px;color:#38bdf8;font-weight:700;">READY ${readyCount}/${roster.length}</div>
           <div style="font-size:10px;color:#cbd8e6;">${pills || 'Waiting...'}</div>
@@ -832,7 +985,7 @@
         const roster = connected.length ? connected : players;
         const targets = roster.filter(p => p.token !== token && (p.hp ?? 0) > 0);
         const targetBtns = targets.map(t =>
-          `<button class="ui-btn danger" data-target="${escapeHtml(t.token)}">${escapeHtml(t.pid)} (${escapeHtml(t.hp)})</button>`
+          `<button class="ui-btn danger" data-target="${escapeHtml(t.token)}">${escapeHtml(t.handle || t.pid)} (${escapeHtml(t.hp)})</button>`
         ).join('');
         els.viewport.innerHTML = `
           <div style="font-size:10px;color:#38bdf8;font-weight:800;">YOUR TURN • PICK TARGET</div>
@@ -863,7 +1016,7 @@
 
       const turnPlayer = players.find(p => p.token === state.currentTurnId);
       els.viewport.innerHTML = `
-        <div style="font-size:10px;color:#94a3b8;font-weight:700;">${escapeHtml(turnPlayer ? turnPlayer.pid : 'PLAYER')} TURN</div>
+        <div style="font-size:10px;color:#94a3b8;font-weight:700;">${escapeHtml(turnPlayer ? (turnPlayer.handle || turnPlayer.pid) : 'PLAYER')} TURN</div>
         <div class="wheel-container">
           <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div class="wheel-num">-</div></div>
           <div class="wheel-box def-box"><div class="wheel-label">DEF</div><div class="wheel-num">-</div></div>
@@ -895,12 +1048,13 @@
       if (savedRoom && !manualLeave) {
         currentRoom = savedRoom;
         if (savedToken) token = savedToken;
-        socket.emit('join_room', { roomCode: savedRoom, token: token || undefined });
+        socket.emit('join_room', { roomCode: savedRoom, token: token || undefined, handle: myHandle });
       }
     });
     socket.on('assigned_id', (p) => {
       if (p?.token) { token = p.token; sessionStorage.setItem(STORAGE_TOKEN_KEY, token); }
       if (p?.pid) myPid = p.pid;
+      if (p?.handle) { myHandle = normalizeHandle(p.handle); localStorage.setItem(STORAGE_HANDLE_KEY, myHandle); renderHandleReels(); }
       if (currentRoom && token) ensurePlayerGrid(currentRoom, token);
     });
     socket.on('lobby_list', (list) => { latestLobbies = Array.isArray(list) ? list : []; renderLobbies(); });
@@ -918,8 +1072,16 @@
       }
     });
     socket.on('game_over', (p) => showBanner(els.gameBanner, `Match over — winner: ${p?.winner || 'NONE'}`));
-    socket.on('error_msg', (msg) => showBanner(currentRoom ? els.gameBanner : els.lobbyBanner, String(msg || 'Error')));
+    socket.on('error_msg', (msg) => {
+      const text = String(msg || 'Error');
+      if (text.toLowerCase().includes('locked')) {
+        returnToLobbyScreen(text);
+        return;
+      }
+      showBanner(currentRoom ? els.gameBanner : els.lobbyBanner, text);
+    });
 
+    renderHandleReels();
     const urlRoom = new URLSearchParams(location.search).get('room');
     if (urlRoom) joinRoom(urlRoom);
     else if (currentRoom && token) showScreen('game');
