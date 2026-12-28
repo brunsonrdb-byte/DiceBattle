@@ -25,23 +25,23 @@
     justify-content: center;
     min-height: 100vh;
     margin: 0;
+    padding: 12px;
+    box-sizing: border-box;
     user-select: none;
     touch-action: manipulation;
   }
   .hardware-shell {
     background: linear-gradient(160deg, #1b202c 0%, #0d1017 100%);
-    padding: 20px 18px 24px 18px;
+    padding: 18px 16px 20px 16px;
     border-radius: 32px;
     border: 1px solid rgba(255,255,255,0.12);
     box-shadow: 0 30px 70px rgba(0,0,0,0.95), 0 0 1px rgba(34,211,238,0.4);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
-  .led-indicator {
-    width: 34px; height: 4px; border-radius: 99px; background: #271016;
-  }
+  .led-indicator { width: 34px; height: 4px; border-radius: 99px; background: #271016; }
   .led-indicator.alert {
     background: var(--red);
     box-shadow: 0 0 14px var(--red), 0 0 4px #fff;
@@ -58,7 +58,6 @@
     background-size: 100% 100%, 16px 16px;
     border: 1px solid rgba(34,211,238,0.28);
     border-radius: 18px;
-    position: relative;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -79,7 +78,7 @@
     padding: 6px 10px; text-align: center;
   }
   .status-line { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; }
-  .sub-line { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .sub-line { font-size: 9px; color: var(--muted); margin-bottom: 5px; }
   .wheel-container { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
   .wheel-box {
     width: 82px; height: 90px; border-radius: 14px;
@@ -87,8 +86,8 @@
     background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%);
     border: 1px solid rgba(255,255,255,0.14);
   }
-  .atk-box { border-color: rgba(255,59,92,0.45); box-shadow: 0 0 18px rgba(255,59,92,0.12); }
-  .def-box { border-color: rgba(0,245,160,0.35); box-shadow: 0 0 16px rgba(0,245,160,0.08); }
+  .atk-box { border-color: rgba(255,59,92,0.45); }
+  .def-box { border-color: rgba(0,245,160,0.35); }
   .wheel-label { font-size: 8px; font-weight: 700; color: var(--muted); letter-spacing: 1.8px; margin-bottom: 4px; }
   .wheel-num { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
   .def-box.tappable {
@@ -100,15 +99,21 @@
     from { box-shadow: 0 0 10px rgba(0,245,160,0.3); }
     to   { box-shadow: 0 0 24px rgba(0,245,160,0.75); }
   }
-  .commentary { font-size: 10px; font-weight: 500; color: var(--amber); min-height: 24px; line-height: 1.3; margin-top: 4px; }
-  .btn-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .commentary { font-size: 10px; font-weight: 500; color: var(--amber); min-height: 22px; line-height: 1.25; margin-top: 4px; }
+  .btn-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
   .ui-btn {
     background: rgba(34,211,238,0.12); color: var(--text);
-    border: 1px solid rgba(34,211,238,0.5); padding: 8px 14px;
-    font-family: inherit; font-size: 10px; font-weight: 700; letter-spacing: 1px;
-    border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(34,211,238,0.5); padding: 6px 11px;
+    font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+    border-radius: 9px; cursor: pointer;
   }
   .ui-btn.danger { background: rgba(255,59,92,0.12); border-color: rgba(255,59,92,0.55); }
+  .room-input {
+    width: 96px; text-transform: uppercase; text-align: center;
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border: 1px solid rgba(34,211,238,0.4); border-radius: 8px;
+    padding: 5px 8px; font-family: inherit; font-size: 11px; font-weight: 700;
+  }
   .crit-grid { display: grid; grid-template-columns: repeat(6, 26px); grid-template-rows: repeat(6, 22px); gap: 3px; margin-top: 6px; }
   .grid-cell {
     background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 4px;
@@ -124,7 +129,31 @@
     padding: 5px 12px; border-top: 1px solid rgba(255,255,255,0.07);
     display: flex; justify-content: space-between;
   }
-  .id-tag { font-size: 11px; color: var(--muted); margin-top: 10px; letter-spacing: 1px; }
+
+  .meta-row {
+    width: 240px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; color: var(--muted); margin-top: 8px;
+  }
+  .link-btn {
+    background: none; border: none; color: var(--cyan); font-family: inherit;
+    font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;
+  }
+  .chat-box {
+    width: 240px; margin-top: 8px; background: #070b14;
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 8px;
+    box-sizing: border-box;
+  }
+  .chat-log {
+    height: 76px; overflow-y: auto; font-size: 10px; line-height: 1.35;
+    display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px;
+  }
+  .chat-who { color: var(--cyan); font-weight: 700; }
+  .chat-who.sys { color: var(--amber); }
+  .chat-form { display: flex; gap: 5px; }
+  .chat-input {
+    flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 7px; color: var(--text); font-family: inherit; font-size: 10px; padding: 5px 7px;
+  }
 </style>
 </head>
 <body>
@@ -145,12 +174,30 @@
     </div>
   </div>
 </div>
-<div id="id-tag" class="id-tag">ASSIGNING SLOT...</div>
+
+<div class="meta-row">
+  <span id="id-tag">ROOM: -- • YOU: --</span>
+  <button id="leave-btn" class="link-btn" type="button">DROP</button>
+</div>
+
+<div class="chat-box">
+  <div id="chat-log" class="chat-log"></div>
+  <form id="chat-form" class="chat-form">
+    <input id="chat-input" class="chat-input" maxlength="140" placeholder="Message lobby..." autocomplete="off">
+    <button class="ui-btn" type="submit">SEND</button>
+  </form>
+</div>
 
 <script>
 const socket = io();
 const vp = document.getElementById('viewport');
-let myId = null;
+const chatLog = document.getElementById('chat-log');
+
+const savedToken = sessionStorage.getItem('dice_token') || ('t_' + Math.random().toString(36).slice(2, 10));
+sessionStorage.setItem('dice_token', savedToken);
+
+const urlRoom = new URLSearchParams(location.search).get('room');
+let currentRoom = (urlRoom || sessionStorage.getItem('dice_room') || 'LOBBY1').toUpperCase();
 let myPid = '--';
 let critTimer = null;
 let critInterval = null;
@@ -162,29 +209,22 @@ function clearCritAnim() {
   if (critInterval) { clearInterval(critInterval); critInterval = null; }
 }
 
-function spinWheel(elId, finalVal, callback) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  let ticks = 0;
-  const iv = setInterval(() => {
-    el.textContent = pad2(Math.floor(Math.random() * 20) + 1);
-    ticks++;
-    if (ticks >= 14) {
-      clearInterval(iv);
-      el.textContent = pad2(finalVal);
-      if (callback) callback();
-    }
-  }, 45);
+function joinRoom(code) {
+  currentRoom = (code || 'LOBBY1').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10) || 'LOBBY1';
+  sessionStorage.setItem('dice_room', currentRoom);
+  socket.emit('join_room', { roomCode: currentRoom, token: savedToken });
 }
 
-socket.on('assigned_id', ({ id, pid }) => {
-  myId = id;
+socket.on('connect', () => joinRoom(currentRoom));
+
+socket.on('assigned_id', ({ pid, roomCode }) => {
   myPid = pid;
-  document.getElementById('id-tag').textContent = `YOU ARE: ${pid}`;
+  currentRoom = roomCode;
+  document.getElementById('id-tag').textContent = `ROOM: ${roomCode} • YOU: ${pid}`;
 });
 
 socket.on('state', (state) => {
-  const me = state.players.find(p => p.id === myId);
+  const me = state.players.find(p => p.token === savedToken);
   const alive = state.players.filter(p => p.alive);
   if (me) {
     document.getElementById('ui-hp').textContent = `${me.hp} HP`;
@@ -193,17 +233,26 @@ socket.on('state', (state) => {
   }
   document.getElementById('ui-players').textContent = `${myPid} / 0${alive.length}`;
 
+  // Render chat
+  chatLog.innerHTML = (state.chat || []).map(m =>
+    `<div><span class="chat-who ${m.sender === 'SYS' ? 'sys' : ''}">${m.sender}:</span> ${escapeHtml(m.text)}</div>`
+  ).join('');
+  chatLog.scrollTop = chatLog.scrollHeight;
+
   if (!state.started) {
     clearCritAnim();
     setLed(false);
-    const list = state.players.map(p => p.pid + (p.id === myId ? ' (YOU)' : '')).join(' • ');
+    const list = state.players.map(p => `${p.pid}${p.connected ? '' : '(DC)'}${p.token === savedToken ? '*' : ''}`).join(' ');
     vp.innerHTML = `
-      <div style="font-size:10px;color:var(--cyan);letter-spacing:3px;font-weight:700;">ORBITAL</div>
-      <div style="font-size:19px;font-weight:800;margin-bottom:6px;">DICE<span style="color:var(--cyan);">.</span>20</div>
-      <div class="sub-line" style="font-size:9px;">${list || 'WAITING...'}</div>
+      <div class="status-line" style="color:var(--cyan);">LOBBY ${state.roomCode}</div>
+      <div class="sub-line">${list || 'EMPTY'}</div>
+      <div class="btn-grid">
+        <input id="room-input" class="room-input" value="${state.roomCode}" maxlength="10">
+        <button class="ui-btn" data-action="join">JOIN</button>
+      </div>
       ${state.players.length >= 2
-        ? `<button class="ui-btn" data-action="start">INITIATE (${state.players.length})</button>`
-        : `<div class="commentary" style="color:var(--muted);">Waiting for 2+ humans...</div>`}
+        ? `<div class="btn-grid"><button class="ui-btn" data-action="start">INITIATE (${state.players.length})</button></div>`
+        : `<div class="commentary" style="color:var(--muted);">Need 2+ players</div>`}
     `;
     return;
   }
@@ -211,28 +260,28 @@ socket.on('state', (state) => {
   if (state.pendingAttack) return;
 
   setLed(false);
-  if (state.currentTurnId === myId && me && me.alive) {
-    const targets = alive.filter(p => p.id !== myId);
+  if (state.currentTurnId === savedToken && me && me.alive) {
+    const targets = alive.filter(p => p.token !== savedToken);
     const btns = targets.map(t =>
-      `<button class="ui-btn danger" data-action="attack" data-target="${t.id}">${t.pid}<div style="font-size:8px;opacity:0.7;">${t.hp} HP</div></button>`
+      `<button class="ui-btn danger" data-action="attack" data-target="${t.token}">${t.pid}<div style="font-size:8px;opacity:0.7;">${t.hp} HP</div></button>`
     ).join('');
     vp.innerHTML = `
       <div class="status-line" style="color:var(--cyan);">YOUR TURN • TARGET</div>
       <div class="btn-grid">${btns}</div>
     `;
   } else {
-    const active = state.players.find(p => p.id === state.currentTurnId);
+    const active = state.players.find(p => p.token === state.currentTurnId);
     vp.innerHTML = `
       <div class="status-line" style="color:var(--muted);">AWAITING TURN</div>
       <div style="font-size:18px;font-weight:800;margin:4px 0;">${active ? active.pid : '--'}</div>
-      <div class="sub-line">${me && !me.alive ? 'YOU ARE OFFLINE' : 'Stand by...'}</div>
+      <div class="sub-line">${me && !me.alive ? 'OFFLINE' : 'Stand by...'}</div>
     `;
   }
 });
 
 socket.on('attack_rolled', (atk) => {
   clearCritAnim();
-  const isMeDef = atk.defenderId === myId;
+  const isMeDef = atk.defenderId === savedToken;
   setLed(isMeDef);
   vp.innerHTML = `
     <div class="status-line" style="color:${isMeDef ? 'var(--red)' : 'var(--cyan)'};">${isMeDef ? 'INCOMING STRIKE' : `${atk.attackerPid} → ${atk.defenderPid}`}</div>
@@ -252,10 +301,7 @@ socket.on('attack_rolled', (atk) => {
       const wDef = document.getElementById('w-def');
       if (wDef) wDef.textContent = 'TAP';
       const comm = document.getElementById('comm');
-      if (comm) {
-        comm.style.color = 'var(--mint)';
-        comm.textContent = 'Tap DEF module to roll';
-      }
+      if (comm) { comm.style.color = 'var(--mint)'; comm.textContent = 'Tap DEF module'; }
     } else {
       const comm = document.getElementById('comm');
       if (comm) comm.textContent = `Waiting on ${atk.defenderPid}...`;
@@ -268,25 +314,20 @@ socket.on('combat_result', (res) => {
   const wDef = document.getElementById('w-def');
   if (wDef) wDef.style.fontSize = '34px';
   const defBtn = document.getElementById('def-box-btn');
-  if (defBtn) {
-    defBtn.classList.remove('tappable');
-    defBtn.removeAttribute('data-action');
-  }
+  if (defBtn) { defBtn.classList.remove('tappable'); defBtn.removeAttribute('data-action'); }
 
   spinWheel('w-def', res.defRoll, () => {
     const comm = document.getElementById('comm');
     if (comm) {
       if (res.diff <= 0) {
         comm.style.color = 'var(--mint)';
-        comm.textContent = 'DEFLECTED! Zero damage.';
+        comm.textContent = 'DEFLECTED!';
       } else {
         comm.style.color = 'var(--red)';
-        comm.textContent = `-${res.diff} HP hit on ${res.defenderPid}!`;
+        comm.textContent = `-${res.diff} HP on ${res.defenderPid}!`;
       }
     }
-    if (res.crit) {
-      critTimer = setTimeout(() => showCrit(res.crit), 1300);
-    }
+    if (res.crit) critTimer = setTimeout(() => showCrit(res.crit), 1300);
   });
 });
 
@@ -309,10 +350,7 @@ function showCrit(crit) {
     if (next) next.classList.add('active-cursor');
     lastIdx = rnd;
     steps++;
-    if (steps > 9) {
-      clearInterval(critInterval);
-      critInterval = null;
-    }
+    if (steps > 9) { clearInterval(critInterval); critInterval = null; }
   }, 95);
 }
 
@@ -321,16 +359,34 @@ socket.on('game_over', ({ winner }) => {
   setLed(false);
   vp.innerHTML = `
     <div class="status-line" style="color:var(--mint);">SESSION COMPLETE</div>
-    <div style="font-size:22px;font-weight:800;margin:6px 0;">${winner} WINS</div>
+    <div style="font-size:20px;font-weight:800;margin:6px 0;">${winner} WINS</div>
     <button class="ui-btn" data-action="start">REMATCH</button>
   `;
 });
+
+function spinWheel(elId, finalVal, callback) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  let ticks = 0;
+  const iv = setInterval(() => {
+    el.textContent = pad2(Math.floor(Math.random() * 20) + 1);
+    ticks++;
+    if (ticks >= 14) { clearInterval(iv); el.textContent = pad2(finalVal); if (callback) callback(); }
+  }, 45);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
 
 vp.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const action = el.getAttribute('data-action');
-  if (action === 'start') {
+  if (action === 'join') {
+    const val = document.getElementById('room-input')?.value || 'LOBBY1';
+    joinRoom(val);
+  } else if (action === 'start') {
     socket.emit('start_game');
   } else if (action === 'attack') {
     socket.emit('attack', { targetId: el.getAttribute('data-target') });
@@ -338,6 +394,20 @@ vp.addEventListener('click', (e) => {
     el.removeAttribute('data-action');
     socket.emit('defend');
   }
+});
+
+document.getElementById('leave-btn').addEventListener('click', () => {
+  socket.emit('leave_lobby');
+  sessionStorage.removeItem('dice_token');
+  location.reload();
+});
+
+document.getElementById('chat-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inp = document.getElementById('chat-input');
+  if (!inp.value.trim()) return;
+  socket.emit('chat', inp.value);
+  inp.value = '';
 });
 </script>
 </body>
