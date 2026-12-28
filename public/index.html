@@ -983,10 +983,12 @@
           document.getElementById('w-def-box')?.addEventListener('click', () => {
             if (isRollingAnim) return;
             isRollingAnim = true;
-            spinNumber(document.getElementById('w-def'), Math.floor(Math.random() * 20) + 1, () => {
-              socket.emit('defend', { roomCode: currentRoom, token });
-              isRollingAnim = false;
-            });
+           waitingForDefenseRoll = true;
+
+socket.emit('defend', {
+  roomCode: currentRoom,
+  token
+});
           });
         }
         return;
