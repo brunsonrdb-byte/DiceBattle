@@ -533,6 +533,13 @@ function handleDefend(socket, payload = {}) {
   const defRoll = rollD20();
   const mitigation = Math.max(0, Math.floor(defRoll / 2) - defender.defPenalty);
   const reduced = Math.max(0, atk.dmg - mitigation);
+    // Announce critical damage directly from the combat engine.
+  if (reduced > 5 && defender.hp - reduced > 0) {
+    socket.emit('critical_hit', {
+      roomCode: code,
+      damageTaken: reduced
+    });
+  }
     socket.emit('defense_roll_result', {
     rawRoll: defRoll,
     mitigation,
