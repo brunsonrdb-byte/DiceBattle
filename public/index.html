@@ -6,15 +6,16 @@
   <title>ORBITAL DICE.20</title>
   <style>
     :root {
-      --bg: #0b0f14;
-      --panel: #131a22;
-      --panel-2: #0e141b;
-      --border: #263241;
+      --bg: #070a0f;
+      --panel: #0e141d;
+      --panel-2: #0a0f16;
+      --border: #223042;
       --text: #e6edf3;
       --muted: #8b9bb0;
       --accent: #39d39f;
       --danger: #ff6b6b;
       --warn: #f7b955;
+      --sleep: #6e85a3;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,21 +25,22 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     .shell {
-      max-width: 1160px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
-      grid-template-columns: 270px 1fr;
+      grid-template-columns: 250px 1fr;
       gap: 16px;
       min-height: 100vh;
+      align-items: start;
     }
     @media (max-width: 820px) {
       .shell { grid-template-columns: 1fr; }
     }
-    .sidebar, .main {
+    .sidebar, .stage {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
     }
     .sidebar {
@@ -51,8 +53,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      letter-spacing: 0.06em;
+      font-size: 12px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
     }
@@ -70,13 +72,13 @@
       gap: 8px;
       width: 100%;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
       cursor: pointer;
       text-align: left;
-      font-size: 14px;
+      font-size: 13px;
     }
     .lobby-item:hover { border-color: #3d526b; }
     .lobby-item.active {
@@ -84,111 +86,189 @@
       box-shadow: inset 0 0 0 1px var(--accent);
     }
     .badge {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       white-space: nowrap;
     }
+    .badge.sleep { color: var(--sleep); }
     .screen { display: none; }
-    .screen.active { display: flex; flex-direction: column; gap: 16px; }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .create-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input[type="text"] {
       flex: 1;
-      min-width: 180px;
+      min-width: 160px;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--panel-2);
+      background: var(--bg);
       color: var(--text);
       font-size: 14px;
     }
     button {
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      background: #1a2430;
+      background: #17212e;
       color: var(--text);
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 600;
     }
-    button:hover:not(:disabled) { border-color: #46607d; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:hover:not(:disabled) { border-color: #496685; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.primary {
       background: var(--accent);
-      color: #062017;
+      color: #052017;
       border-color: var(--accent);
-      font-weight: 700;
     }
     button.danger {
-      border-color: rgba(255, 107, 107, 0.5);
-      color: #ffd5d5;
+      border-color: rgba(255, 107, 107, 0.55);
+      color: #ffd6d6;
     }
-    .topbar {
+
+    /* Portable GC9A01-inspired round bezel */
+    .portable-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .portable-top {
+      width: 100%;
+      max-width: 440px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .bezel {
+      width: min(370px, 86vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      padding: 14px;
+      background: radial-gradient(circle at 30% 25%, #233044, #0a0e14 70%);
+      border: 2px solid #2e4057;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dial {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 42%, #111924, #06090e 78%);
+      border: 2px solid var(--accent);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+    .dial.waiting { border-color: var(--border); }
+    .dial-header {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hp-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hp-num {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .hp-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .fighters-strip {
+      display: flex;
+      gap: 6px;
       flex-wrap: wrap;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      justify-content: center;
+      max-width: 100%;
     }
-    .game-grid {
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 16px;
+    .fighter-pill {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d141d;
     }
-    @media (max-width: 980px) {
-      .game-grid { grid-template-columns: 1fr; }
+    .fighter-pill.turn { border-color: var(--accent); color: var(--accent); }
+    .fighter-pill.sleep { opacity: 0.55; border-style: dashed; }
+    .dial-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
     }
-    .card {
+    .dial-actions button {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    /* Chat underneath the portable screen */
+    .chat-card {
+      width: 100%;
+      max-width: 560px;
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .players-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .player-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      background: var(--panel);
-    }
-    .player-card.turn { border-color: var(--accent); }
-    .player-card.dead { opacity: 0.5; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .status-line {
-      margin: 10px 0;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #101822;
-      border: 1px solid var(--border);
-      font-size: 14px;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .chat-box {
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
       padding: 10px;
-      height: 300px;
+      height: 170px;
       overflow-y: auto;
-      background: var(--panel-2);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
+      gap: 5px;
+      font-size: 12px;
     }
     .msg.sys { color: var(--warn); }
     .msg .who { font-weight: 700; margin-right: 6px; }
+    .muted { color: var(--muted); font-size: 12px; }
     .banner {
-      padding: 10px 12px;
-      border-radius: 8px;
+      width: 100%;
+      max-width: 560px;
+      padding: 9px 12px;
+      border-radius: 9px;
       background: rgba(247, 185, 85, 0.12);
       border: 1px solid rgba(247, 185, 85, 0.45);
-      color: #ffe2a8;
-      font-size: 13px;
+      color: #ffe3ab;
+      font-size: 12px;
       display: none;
     }
     .banner.show { display: block; }
@@ -206,92 +286,86 @@
       </div>
     </aside>
 
-    <main class="main">
-      <!-- Screen 1: Create or Join Lobby -->
+    <main class="stage">
+      <!-- Lobby Creation / Selection Screen -->
       <section id="lobby-screen" class="screen active">
-        <div>
-          <h1 style="margin:0 0 6px; font-size:22px;">ORBITAL DICE.20</h1>
-          <div class="muted">Create a new lobby with any name, or select an existing lobby from the sidebar.</div>
-        </div>
-
-        <div id="lobby-banner" class="banner"></div>
-
-        <form id="create-lobby-form" class="row">
-          <input
-            id="custom-lobby-name"
-            type="text"
-            maxlength="20"
-            placeholder="Lobby name (e.g. PIRATES, TEST1)"
-            autocomplete="off"
-          />
-          <button id="create-lobby-btn" class="primary" type="submit">Create New Game</button>
-        </form>
-
-        <div class="card">
-          <strong>How lobbies work</strong>
-          <ul class="muted" style="margin:8px 0 0; padding-left:18px; line-height:1.6;">
-            <li>Switching to another lobby completely removes you from your previous one.</li>
-            <li>If a match drops below 2 active players, the game ends and waits for someone else.</li>
-            <li>When a lobby hits 0 players, it closes and returns you here.</li>
-          </ul>
+        <div class="create-card">
+          <div>
+            <h1 style="margin:0 0 4px; font-size:20px;">ORBITAL DICE.20</h1>
+            <div class="muted">Create a lobby with any name, or pick one from the left sidebar.</div>
+          </div>
+          <div id="lobby-banner" class="banner"></div>
+          <form id="create-lobby-form" class="row">
+            <input
+              id="custom-lobby-name"
+              type="text"
+              maxlength="20"
+              placeholder="Lobby name (e.g. LETSGOOO)"
+              autocomplete="off"
+            />
+            <button id="create-lobby-btn" class="primary" type="submit">Create New Game</button>
+          </form>
+          <div class="muted">
+            Pocket/lock-screen safe: sleeping keeps your seat and HP for 10 minutes. Only Leave or switching lobbies removes you.
+          </div>
         </div>
       </section>
 
-      <!-- Screen 2: Separate Dice Game Screen -->
+      <!-- Portable Dice Screen + Chat Underneath -->
       <section id="game-screen" class="screen">
-        <div class="topbar">
+        <div class="portable-top">
           <div>
-            <strong id="active-room-title" style="font-size:18px;">LOBBY</strong>
-            <span id="active-player-meta" class="muted" style="margin-left:8px;"></span>
+            <strong id="active-room-title">LOBBY</strong>
+            <span id="active-player-meta" class="muted" style="margin-left:6px;"></span>
           </div>
-          <button id="leave-lobby-btn" class="danger" type="button">Leave Lobby</button>
+          <button id="leave-lobby-btn" class="danger" type="button">Leave</button>
         </div>
 
         <div id="game-banner" class="banner"></div>
 
-        <div class="game-grid">
-          <div class="card">
-            <div class="row" style="justify-content:space-between;">
-              <strong id="phase-label">Waiting for players</strong>
-              <span id="alive-count" class="badge">0 alive</span>
+        <div class="portable-wrap">
+          <div class="bezel">
+            <div id="dial" class="dial waiting">
+              <div id="dial-phase" class="dial-header">STANDBY</div>
+
+              <div class="hp-readout">
+                <div id="my-hp" class="hp-num">50</div>
+                <div id="dial-status" class="hp-sub">Need 2+ players</div>
+              </div>
+
+              <div id="fighters-strip" class="fighters-strip"></div>
+
+              <div class="dial-actions">
+                <button id="start-btn" class="primary" type="button">INIT</button>
+                <button id="attack-btn" type="button">ATK</button>
+                <button id="defend-btn" type="button">DEF</button>
+              </div>
             </div>
-
-            <div id="players-grid" class="players-grid"></div>
-
-            <div id="status-line" class="status-line">Need at least 2 players to start.</div>
-
-            <div class="row">
-              <button id="start-btn" class="primary" type="button">Initiate Match</button>
-              <button id="attack-btn" type="button">Attack</button>
-              <button id="defend-btn" type="button">Defend</button>
-            </div>
-          </div>
-
-          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
-            <strong>Lobby Chat</strong>
-            <div id="chat-log" class="chat-box"></div>
-            <form id="chat-form" class="row">
-              <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
-              <button type="submit">Send</button>
-            </form>
           </div>
         </div>
-      </main>
-    </div>
+
+        <div class="chat-card">
+          <div id="chat-log" class="chat-box"></div>
+          <form id="chat-form" class="row">
+            <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
+            <button type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-
     const STORAGE_TOKEN_KEY = 'dice_token';
     const STORAGE_ROOM_KEY = 'dice_room';
 
     let token = sessionStorage.getItem(STORAGE_TOKEN_KEY) || '';
-    let currentRoom = '';
+    let currentRoom = sessionStorage.getItem(STORAGE_ROOM_KEY) || '';
     let myPid = '';
-    let latestState = null;
     let latestLobbies = [];
+    let manualLeave = false;
 
     const els = {
       lobbyScreen: document.getElementById('lobby-screen'),
@@ -305,10 +379,11 @@
       roomTitle: document.getElementById('active-room-title'),
       playerMeta: document.getElementById('active-player-meta'),
       leaveBtn: document.getElementById('leave-lobby-btn'),
-      phaseLabel: document.getElementById('phase-label'),
-      aliveCount: document.getElementById('alive-count'),
-      playersGrid: document.getElementById('players-grid'),
-      statusLine: document.getElementById('status-line'),
+      dial: document.getElementById('dial'),
+      dialPhase: document.getElementById('dial-phase'),
+      myHp: document.getElementById('my-hp'),
+      dialStatus: document.getElementById('dial-status'),
+      fightersStrip: document.getElementById('fighters-strip'),
       startBtn: document.getElementById('start-btn'),
       attackBtn: document.getElementById('attack-btn'),
       defendBtn: document.getElementById('defend-btn'),
@@ -344,6 +419,7 @@
         showBanner(els.lobbyBanner, 'Enter a lobby name first.');
         return;
       }
+      manualLeave = false;
       showBanner(els.lobbyBanner, '');
       showBanner(els.gameBanner, '');
       currentRoom = code;
@@ -354,7 +430,6 @@
 
     function returnToLobbyScreen(reason = '') {
       currentRoom = '';
-      latestState = null;
       sessionStorage.removeItem(STORAGE_ROOM_KEY);
       showScreen('lobby');
       if (reason) showBanner(els.lobbyBanner, reason);
@@ -374,15 +449,18 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'lobby-item' + (room.code === currentRoom ? ' active' : '');
-        btn.dataset.room = room.code;
 
         const nameSpan = document.createElement('span');
         nameSpan.textContent = room.code;
 
         const count = typeof room.connected === 'number' ? room.connected : (room.players || 0);
         const badgeSpan = document.createElement('span');
-        badgeSpan.className = 'badge';
-        badgeSpan.textContent = `${count}p${room.started ? ' • LIVE' : ''}`;
+        badgeSpan.className = 'badge' + (room.sleeping ? ' sleep' : '');
+        if (room.sleeping) {
+          badgeSpan.textContent = 'SLEEP';
+        } else {
+          badgeSpan.textContent = `${count}p${room.started ? ' • LIVE' : ''}`;
+        }
 
         btn.append(nameSpan, badgeSpan);
         btn.addEventListener('click', () => {
@@ -394,46 +472,42 @@
 
     function renderState(state) {
       if (!state || !state.roomCode) return;
+      if (manualLeave && state.roomCode === currentRoom) return;
 
       const players = Array.isArray(state.players) ? state.players : [];
-      const connectedCount = players.filter(p => p.connected !== false).length;
-
-      // Auto-return to lobby creation if room has 0 players
-      if (players.length === 0 || connectedCount === 0) {
-        returnToLobbyScreen(`Lobby ${state.roomCode} now has 0 players and closed.`);
+      if (players.length === 0) {
+        returnToLobbyScreen(`Lobby ${state.roomCode} closed.`);
         return;
       }
 
-      latestState = state;
       currentRoom = state.roomCode;
       sessionStorage.setItem(STORAGE_ROOM_KEY, currentRoom);
       showScreen('game');
 
       const me = players.find(p => p.token === token);
-      if (me) myPid = me.pid;
-
-      els.roomTitle.textContent = `LOBBY ${state.roomCode}`;
-      els.playerMeta.textContent = myPid ? `You: ${myPid}` : '';
-
-      const alivePlayers = players.filter(p => p.alive !== false);
-      els.aliveCount.textContent = `${alivePlayers.length} alive`;
-      els.phaseLabel.textContent = state.started ? 'Match in progress' : 'Waiting in lobby';
-
-      els.playersGrid.innerHTML = '';
-      for (const p of players) {
-        const card = document.createElement('div');
-        const isTurn = state.started && state.currentTurnId === p.token;
-        const isDead = p.alive === false || (p.hp ?? 0) <= 0;
-        card.className = 'player-card' + (isTurn ? ' turn' : '') + (isDead ? ' dead' : '');
-        card.innerHTML = `
-          <div><strong>${p.pid || 'PLAYER'}</strong> ${p.connected === false ? '<span class="muted">(offline)</span>' : ''}</div>
-          <div class="muted">HP: ${p.hp ?? 0}</div>
-          <div class="muted">ATK -${p.atkPenalty ?? 0} · DEF -${p.defPenalty ?? 0}</div>
-        `;
-        els.playersGrid.appendChild(card);
+      if (me) {
+        myPid = me.pid;
+        els.myHp.textContent = String(me.hp ?? 50);
       }
 
-      const isMyTurn = Boolean(state.started && state.currentTurnId && state.currentTurnId === token);
+      els.roomTitle.textContent = state.roomCode;
+      els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
+
+      const connectedCount = players.filter(p => p.connected !== false).length;
+      els.dial.classList.toggle('waiting', !state.started);
+      els.dialPhase.textContent = state.started ? 'LIVE MATCH' : 'STANDBY';
+
+      els.fightersStrip.innerHTML = '';
+      for (const p of players) {
+        const pill = document.createElement('span');
+        const isTurn = state.started && state.currentTurnId === p.token;
+        const isSleep = p.connected === false;
+        pill.className = 'fighter-pill' + (isTurn ? ' turn' : '') + (isSleep ? ' sleep' : '');
+        pill.textContent = `${p.pid} ${p.hp}HP${isSleep ? ' ZZ' : ''}`;
+        els.fightersStrip.appendChild(pill);
+      }
+
+      const isMyTurn = Boolean(state.started && state.currentTurnId === token);
       const hasPendingAttack = Boolean(state.pendingAttack && state.pendingAttack.targetToken === token);
 
       els.startBtn.disabled = state.started || connectedCount < 2;
@@ -441,16 +515,14 @@
       els.defendBtn.disabled = !hasPendingAttack;
 
       if (!state.started) {
-        els.statusLine.textContent = connectedCount < 2
-          ? 'Need at least 2 players to start.'
-          : 'Ready — click Initiate Match to begin.';
+        els.dialStatus.textContent = connectedCount < 2 ? 'Need 2+ online players' : 'Ready — INIT match';
       } else if (hasPendingAttack) {
-        els.statusLine.textContent = 'Incoming attack — choose Defend!';
+        els.dialStatus.textContent = `Incoming ${state.pendingAttack.dmg} DMG — DEF!`;
       } else if (isMyTurn) {
-        els.statusLine.textContent = 'Your turn — choose Attack.';
+        els.dialStatus.textContent = 'Your turn — ATK!';
       } else {
         const turnPlayer = players.find(p => p.token === state.currentTurnId);
-        els.statusLine.textContent = `Waiting on ${turnPlayer ? turnPlayer.pid : 'another player'}...`;
+        els.dialStatus.textContent = `Waiting on ${turnPlayer ? turnPlayer.pid : 'player'}`;
       }
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
@@ -475,7 +547,9 @@
     });
 
     els.leaveBtn.addEventListener('click', () => {
-      socket.emit('leave_lobby', { roomCode: currentRoom, token });
+      manualLeave = true;
+      const roomToLeave = currentRoom;
+      socket.emit('leave_lobby', { roomCode: roomToLeave, token });
       sessionStorage.removeItem(STORAGE_TOKEN_KEY);
       token = '';
       returnToLobbyScreen('You left the lobby.');
@@ -497,6 +571,16 @@
       if (!text || !currentRoom) return;
       socket.emit('chat', { roomCode: currentRoom, token, text });
       els.chatInput.value = '';
+    });
+
+    socket.on('connect', () => {
+      const savedRoom = sessionStorage.getItem(STORAGE_ROOM_KEY);
+      const savedToken = sessionStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedRoom && !manualLeave) {
+        currentRoom = savedRoom;
+        if (savedToken) token = savedToken;
+        socket.emit('join_room', { roomCode: savedRoom, token: token || undefined });
+      }
     });
 
     socket.on('assigned_id', (payload) => {
@@ -522,9 +606,14 @@
       }
     });
 
+    socket.on('room_closed', (payload) => {
+      if (!payload?.roomCode || payload.roomCode === currentRoom) {
+        returnToLobbyScreen(`Lobby ${payload?.roomCode || ''} closed (${payload?.reason || 'expired'}).`);
+      }
+    });
+
     socket.on('game_over', (payload) => {
-      const winner = payload?.winner || 'NONE';
-      showBanner(els.gameBanner, `Match over — winner: ${winner}`);
+      showBanner(els.gameBanner, `Match over — winner: ${payload?.winner || 'NONE'}`);
     });
 
     socket.on('error_msg', (msg) => {
@@ -532,10 +621,11 @@
       showBanner(target, String(msg || 'Error'));
     });
 
-    // Always start on the Lobby screen unless a query param explicitly requests a room
     const urlRoom = new URLSearchParams(location.search).get('room');
     if (urlRoom) {
       joinRoom(urlRoom);
+    } else if (currentRoom && token) {
+      showScreen('game');
     } else {
       showScreen('lobby');
     }
