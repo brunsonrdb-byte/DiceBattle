@@ -6,7 +6,6 @@
   <title>ORBITAL DICE.20</title>
   <style>
     :root {
-      --bg-dark: #060913;
       --panel: #0e141d;
       --panel-2: #0a0f16;
       --border: rgba(255, 255, 255, 0.16);
@@ -26,11 +25,11 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .shell {
-      max-width: 1140px;
+      max-width: 1020px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 230px 1fr;
       gap: 16px;
       min-height: 100vh;
       align-items: start;
@@ -93,7 +92,7 @@
 
     .stage-bar {
       width: 100%;
-      max-width: 680px;
+      max-width: 520px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -103,7 +102,7 @@
     }
     .create-card {
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -124,17 +123,17 @@
       font-size: 13px;
     }
 
-    /* Hardware Case Simulation */
+    /* Hardware Case + 240x240 Liquid Glass Display */
     .hardware-shell {
       background: linear-gradient(145deg, #1f2229, #121418);
-      padding: 20px 18px 22px;
+      padding: 18px 18px 20px;
       border-radius: 30px;
       border: 2px solid #2d313c;
       box-shadow: 0 25px 60px rgba(0,0,0,0.9), inset 0 1px 1px rgba(255,255,255,0.1);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
     }
     .led-indicator {
       width: 14px;
@@ -153,8 +152,6 @@
       from { opacity: 0.45; transform: scale(0.95); }
       to { opacity: 1; transform: scale(1.06); }
     }
-
-    /* Exact 240x240px Liquid Glass Display */
     #screen {
       width: 240px;
       height: 240px;
@@ -179,9 +176,8 @@
       font-weight: 700;
       background: rgba(255, 255, 255, 0.06);
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      z-index: 10;
     }
-    .hp-badge { color: var(--success); text-shadow: 0 0 8px rgba(52, 211, 153, 0.4); }
+    .hp-badge { color: var(--success); }
     .turn-badge { color: var(--accent); }
     .viewport {
       flex: 1;
@@ -189,19 +185,19 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 7px;
+      padding: 6px;
       text-align: center;
-      gap: 4px;
+      gap: 6px;
     }
     .wheel-container {
       display: flex;
       gap: 10px;
       align-items: center;
-      margin: 4px 0;
+      margin: 2px 0;
     }
     .wheel-box {
       width: 78px;
-      height: 84px;
+      height: 82px;
       border-radius: 16px;
       display: flex;
       flex-direction: column;
@@ -210,11 +206,10 @@
       background: linear-gradient(155deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03));
       border: 1px solid rgba(255, 255, 255, 0.25);
       box-shadow: 0 8px 20px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.35);
-      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .wheel-label { font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 1.4px; margin-bottom: 2px; }
-    .wheel-num { font-size: 31px; font-weight: 800; line-height: 1; }
-    .atk-box { border-color: rgba(251, 113, 133, 0.65); box-shadow: 0 0 18px rgba(244, 63, 94, 0.22); }
+    .wheel-num { font-size: 30px; font-weight: 800; line-height: 1; }
+    .atk-box { border-color: rgba(251, 113, 133, 0.65); }
     .def-box { border-color: rgba(52, 211, 153, 0.5); }
     .def-box.tappable {
       cursor: pointer;
@@ -224,13 +219,13 @@
     }
     @keyframes tapPulse {
       from { box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
-      to { box-shadow: 0 0 26px rgba(52, 211, 153, 0.75); }
+      to { box-shadow: 0 0 24px rgba(52, 211, 153, 0.75); }
     }
-    .commentary {
+    .banter {
       font-size: 10.5px;
       font-weight: 600;
       color: var(--warn);
-      min-height: 24px;
+      min-height: 26px;
       line-height: 1.25;
       padding: 0 4px;
     }
@@ -244,66 +239,31 @@
       display: flex;
       justify-content: space-between;
     }
-
-    /* 6x6 Critical Grid */
-    .crit-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 26px);
-      grid-template-rows: repeat(6, 22px);
-      gap: 2px;
+    .target-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
       margin-top: 2px;
     }
-    .grid-cell {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 4px;
-      font-size: 9.5px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(255,255,255,0.35);
-    }
-    .grid-cell.type-A { color: var(--danger); }
-    .grid-cell.type-D { color: var(--accent); }
-    .grid-cell.type-H { color: #ff4d6d; background: rgba(244, 63, 94, 0.25); border-color: rgba(244,63,94,0.45); }
-    .grid-cell.hit { opacity: 0.35; text-decoration: line-through; }
-    .grid-cell.active-cursor {
-      background: var(--warn);
-      color: #000;
-      border-color: #fff;
-      box-shadow: 0 0 10px var(--warn);
-      transform: scale(1.12);
-      z-index: 5;
-    }
-
     .ui-btn {
       background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
       color: var(--text);
       border: 1px solid rgba(56, 189, 248, 0.55);
-      padding: 7px 12px;
-      font-size: 11px;
+      padding: 6px 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      border-radius: 12px;
+      border-radius: 11px;
       cursor: pointer;
     }
-    .ui-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .ui-btn.primary { background: var(--success); color: #042016; border-color: var(--success); }
     .ui-btn.danger { border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
-    .controls-note { font-size: 11px; color: #64748b; text-align: center; line-height: 1.4; }
 
-    /* Commentary (up to 30 lines) + Lobby Chat underneath */
-    .panels-below {
+    /* Lobby Chat underneath */
+    .chat-card {
       width: 100%;
-      max-width: 680px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 720px) {
-      .panels-below { grid-template-columns: 1fr; }
-    }
-    .box-card {
+      max-width: 520px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -312,12 +272,11 @@
       flex-direction: column;
       gap: 8px;
     }
-    .box-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
     .feed {
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 8px 10px;
-      height: 220px;
+      height: 170px;
       overflow-y: auto;
       background: #060913;
       display: flex;
@@ -326,15 +285,11 @@
       font-size: 11px;
       line-height: 1.35;
     }
-    .c-line { color: #cbd8e6; }
-    .c-line.hit { color: var(--danger); }
-    .c-line.block { color: var(--success); }
-    .c-line.warn { color: var(--warn); }
     .msg.sys { color: var(--warn); }
     .msg .who { font-weight: 700; margin-right: 5px; }
     .muted { color: var(--muted); font-size: 12px; }
     .banner {
-      max-width: 680px;
+      max-width: 520px;
       width: 100%;
       padding: 8px 12px;
       border-radius: 10px;
@@ -383,56 +338,26 @@
         <div id="game-banner" class="banner"></div>
 
         <div class="hardware-shell">
-          <div id="led" class="led-indicator" title="Physical Red Attack Alert LED"></div>
+          <div id="led" class="led-indicator" title="Attack Alert LED"></div>
           <div id="screen">
             <div class="top-bar">
               <span id="ui-hp" class="hp-badge">HP: 50</span>
               <span id="ui-players" class="turn-badge">0p</span>
             </div>
-            <div id="viewport" class="viewport">
-              <div id="alert-label" style="font-size:10px;font-weight:800;color:#fb7185;letter-spacing:0.6px;display:none;">! INCOMING ATTACK !</div>
-              <div class="wheel-container">
-                <div class="wheel-box atk-box">
-                  <div class="wheel-label">ATK D20</div>
-                  <div id="w-atk" class="wheel-num">-</div>
-                </div>
-                <div id="def-box-btn" class="wheel-box def-box">
-                  <div class="wheel-label">DEF D20</div>
-                  <div id="w-def" class="wheel-num">-</div>
-                </div>
-              </div>
-              <div id="dial-status" class="commentary">Need 2+ players</div>
-            </div>
+            <div id="viewport" class="viewport"></div>
             <div class="mod-bar">
               <span id="ui-atk-mod">ATK PEN: -0</span>
               <span id="ui-def-mod">DEF PEN: -0</span>
             </div>
           </div>
-
-          <div class="row">
-            <button id="start-btn" class="ui-btn primary" type="button">INIT</button>
-            <button id="attack-btn" class="ui-btn" type="button">ATK</button>
-            <button id="defend-btn" class="ui-btn" type="button">DEF</button>
-          </div>
-          <div class="controls-note">
-            D20 • 50 HP • Liquid Glass 240×240px Display Spec<br>
-            Tap the glowing <b>DEF</b> box or press <b>DEF</b> to roll defense.
-          </div>
         </div>
 
-        <div class="panels-below">
-          <div class="box-card">
-            <div class="box-title">Combat Commentary (up to 30 lines)</div>
-            <div id="commentary-log" class="feed"></div>
-          </div>
-          <div class="box-card">
-            <div class="box-title">Lobby Chat</div>
-            <div id="chat-log" class="feed"></div>
-            <form id="chat-form" class="row">
-              <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
-              <button class="ui-btn" type="submit">Send</button>
-            </form>
-          </div>
+        <div class="chat-card">
+          <div id="chat-log" class="feed"></div>
+          <form id="chat-form" class="row">
+            <input id="chat-input" type="text" maxlength="160" placeholder="Message lobby..." autocomplete="off" />
+            <button class="ui-btn" type="submit">Send</button>
+          </form>
         </div>
       </section>
     </main>
@@ -444,11 +369,28 @@
     const STORAGE_TOKEN_KEY = 'dice_token';
     const STORAGE_ROOM_KEY = 'dice_room';
 
-    const PHRASES = {
-      hit: ['NICE HIT! Clean contact.', 'Crunch! Straight through.', 'Steel meets bone—solid strike!', 'Right in the ribs!'],
-      block: ['CLANG! Deflected like a pro.', 'Blocked! Not today, pal.', 'Parried! Sparks fly everywhere.', 'Clean dodge!'],
-      close: ['OO, SO CLOSE! Just grazed.', 'Inches from disaster.', 'Barely clipped the armor.'],
-      crit: ['CRITICAL! Straight to the Grid!', 'Major wound incoming!', 'Armor shattered! Brace yourself!']
+    const WITTY = {
+      hit: [
+        'Steel meets bone—solid strike!',
+        'Right past their guard. Ouch.',
+        'That’s gonna leave a bruise.',
+        'Calculated brutality.'
+      ],
+      block: [
+        'CLANG! Not today, pal.',
+        'Parried in midair. Sparks!',
+        'Shield rim saves the day.',
+        'Clean dodge—just wind.'
+      ],
+      close: [
+        'Shaved a hair off your eyebrow!',
+        'Inches from disaster.',
+        'Barely clipped the armor.'
+      ],
+      crit: [
+        'Armor shattered! Brace yourself!',
+        'Major wound incoming!'
+      ]
     };
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -458,9 +400,8 @@
     let latestLobbies = [];
     let manualLeave = false;
     let lastSysStamp = '';
-    let commentaryLines = [];
-    let currentPendingTarget = null;
-    let critOverlayTimer = null;
+    let latestBanter = 'Roll for Initiative to ready up.';
+    let isRollingAnim = false;
 
     const els = {
       lobbyScreen: document.getElementById('lobby-screen'),
@@ -476,75 +417,29 @@
       led: document.getElementById('led'),
       leaveBtn: document.getElementById('leave-lobby-btn'),
       viewport: document.getElementById('viewport'),
-      alertLabel: document.getElementById('alert-label'),
       uiHp: document.getElementById('ui-hp'),
       uiPlayers: document.getElementById('ui-players'),
       uiAtkMod: document.getElementById('ui-atk-mod'),
       uiDefMod: document.getElementById('ui-def-mod'),
-      wAtk: document.getElementById('w-atk'),
-      wDef: document.getElementById('w-def'),
-      defBoxBtn: document.getElementById('def-box-btn'),
-      dialStatus: document.getElementById('dial-status'),
-      startBtn: document.getElementById('start-btn'),
-      attackBtn: document.getElementById('attack-btn'),
-      defendBtn: document.getElementById('defend-btn'),
-      commentaryLog: document.getElementById('commentary-log'),
       chatLog: document.getElementById('chat-log'),
       chatForm: document.getElementById('chat-form'),
       chatInput: document.getElementById('chat-input')
     };
 
-    function spinWheel(el, finalVal) {
+    function spinNumber(el, finalVal, cb) {
       let ticks = 0;
       const timer = setInterval(() => {
         el.textContent = String(Math.floor(Math.random() * 20) + 1);
         ticks += 1;
-        if (ticks >= 15) {
+        if (ticks >= 14) {
           clearInterval(timer);
           el.textContent = String(finalVal);
+          if (cb) cb();
         }
       }, 48);
     }
 
-    function pushCommentary(text, cls = '') {
-      commentaryLines.push({ text, cls });
-      if (commentaryLines.length > 30) commentaryLines = commentaryLines.slice(-30);
-      els.commentaryLog.innerHTML = commentaryLines
-        .map(l => `<div class="c-line ${l.cls}">${l.text}</div>`)
-        .join('');
-      els.commentaryLog.scrollTop = els.commentaryLog.scrollHeight;
-    }
-
-    function showCritGridFlash(label, line) {
-      if (critOverlayTimer) clearTimeout(critOverlayTimer);
-      const types = ['.', '.', '.', '.', 'A', 'D', 'H'];
-      const cells = Array.from({ length: 36 }, (_, i) => {
-        const t = i === 14 ? 'H' : (i % 7 === 0 ? 'A' : (i % 9 === 0 ? 'D' : '.'));
-        return `<div id="gc-${i}" class="grid-cell type-${t}">${t === '.' ? '' : t}</div>`;
-      }).join('');
-      const prevHtml = els.viewport.innerHTML;
-      els.viewport.innerHTML = `
-        <div style="font-size:10px;color:#facc15;font-weight:800;">${label}</div>
-        <div class="crit-grid">${cells}</div>
-        <div class="commentary">${line}</div>
-      `;
-      let steps = 0;
-      let last = 0;
-      const target = Math.floor(Math.random() * 36);
-      const anim = setInterval(() => {
-        document.getElementById(`gc-${last}`)?.classList.remove('active-cursor');
-        const idx = steps >= 9 ? target : Math.floor(Math.random() * 36);
-        document.getElementById(`gc-${idx}`)?.classList.add('active-cursor');
-        last = idx;
-        steps += 1;
-        if (steps > 9) clearInterval(anim);
-      }, 95);
-      critOverlayTimer = setTimeout(() => {
-        if (els.viewport.querySelector('.crit-grid')) els.viewport.innerHTML = prevHtml;
-      }, 1700);
-    }
-
-    function digestSysChat(chat) {
+    function digestBanter(chat) {
       const sysMsgs = (chat || []).filter(m => m.sender === 'SYS');
       if (!sysMsgs.length) return;
       const latest = sysMsgs[sysMsgs.length - 1];
@@ -555,48 +450,37 @@
       const atkMatch = latest.text.match(/(\w+) rolled (\d+) \(DMG (\d+)\) against (\w+)/);
       if (atkMatch) {
         const [, who, roll, dmg, target] = atkMatch;
-        spinWheel(els.wAtk, Number(roll));
-        const isCrit = Number(roll) >= 18;
-        pushCommentary(
-          isCrit ? `${pick(PHRASES.crit)} (${who} ${roll} -> ${target})` : `${who} rolled ${roll} on ${target} (${dmg} DMG).`,
-          isCrit ? 'warn' : 'hit'
-        );
-        if (isCrit) showCritGridFlash(`CRIT! D6×D6 [${(Number(roll)%6)+1},${(Number(dmg)%6)+1}]`, pick(PHRASES.crit));
+        latestBanter = Number(roll) >= 18
+          ? `${pick(WITTY.crit)} (${who} ${roll} → ${target})`
+          : `${who} swings ${roll} at ${target} (${dmg} DMG).`;
         return;
       }
-
       const defMatch = latest.text.match(/(\w+) rolled DEF (\d+), took (\d+) DMG \((\d+) HP left\)/);
       if (defMatch) {
-        const [, who, defRoll, taken, hpLeft] = defMatch;
-        spinWheel(els.wDef, Number(defRoll));
+        const [, who, defRoll, taken] = defMatch;
         const nTaken = Number(taken);
-        pushCommentary(
-          nTaken === 0 ? `${pick(PHRASES.block)} (${who} DEF ${defRoll})` : `${nTaken === 1 ? pick(PHRASES.close) : pick(PHRASES.hit)} ${who} ${hpLeft}HP.`,
-          nTaken === 0 ? 'block' : 'hit'
-        );
+        latestBanter = nTaken === 0
+          ? `${pick(WITTY.block)} (DEF ${defRoll})`
+          : `${nTaken === 1 ? pick(WITTY.close) : pick(WITTY.hit)} ${who} -${nTaken}`;
         return;
       }
-
-      pushCommentary(latest.text, 'warn');
+      latestBanter = latest.text;
     }
 
     function normalizeCode(raw) {
       return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
     }
-
     function showScreen(which) {
       const inGame = which === 'game';
       els.lobbyScreen.classList.toggle('active', !inGame);
       els.gameScreen.classList.toggle('active', inGame);
       renderLobbies();
     }
-
     function showBanner(el, msg) {
       if (!msg) { el.textContent = ''; el.classList.remove('show'); return; }
       el.textContent = msg;
       el.classList.add('show');
     }
-
     function joinRoom(rawCode) {
       const code = normalizeCode(rawCode);
       if (!code) { showBanner(els.lobbyBanner, 'Enter a lobby name first.'); return; }
@@ -608,14 +492,12 @@
       socket.emit('join_room', { roomCode: code, token: token || undefined });
       showScreen('game');
     }
-
     function returnToLobbyScreen(reason = '') {
       currentRoom = '';
       sessionStorage.removeItem(STORAGE_ROOM_KEY);
       showScreen('lobby');
       if (reason) showBanner(els.lobbyBanner, reason);
     }
-
     function renderLobbies() {
       const list = Array.isArray(latestLobbies) ? latestLobbies : [];
       els.lobbyCountBadge.textContent = String(list.length);
@@ -652,59 +534,110 @@
         els.uiDefMod.textContent = `DEF PEN: -${me.defPenalty ?? 0}`;
       }
 
-      const connectedCount = players.filter(p => p.connected !== false).length;
+      const connected = players.filter(p => p.connected !== false);
       els.activeRoomTitle.textContent = state.roomCode;
       els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
-      els.uiPlayers.textContent = `${connectedCount}p`;
-
-      const isMyTurn = Boolean(state.started && state.currentTurnId === token);
-      const hasPendingAttack = Boolean(state.pendingAttack && state.pendingAttack.targetToken === token);
-      currentPendingTarget = hasPendingAttack ? state.pendingAttack.targetToken : null;
-
-      els.led.classList.toggle('alert', hasPendingAttack);
-      els.alertLabel.style.display = hasPendingAttack ? 'block' : 'none';
-      els.defBoxBtn.classList.toggle('tappable', hasPendingAttack);
-
-      if (state.pendingAttack) {
-        els.wAtk.textContent = String(state.pendingAttack.rawRoll ?? '-');
-        if (hasPendingAttack) els.wDef.textContent = 'TAP';
-      }
-
-      els.startBtn.style.display = state.started ? 'none' : '';
-      els.startBtn.disabled = connectedCount < 2;
-      els.attackBtn.disabled = !isMyTurn || hasPendingAttack;
-      els.defendBtn.disabled = !hasPendingAttack;
-
-      if (!state.started) {
-        els.dialStatus.textContent = connectedCount < 2 ? 'Need 2+ online players' : 'Press INIT to start';
-      } else if (hasPendingAttack) {
-        els.dialStatus.textContent = `Tap DEF box (${state.pendingAttack.dmg} DMG)`;
-      } else if (isMyTurn) {
-        els.dialStatus.textContent = 'Your turn — press ATK';
-      } else {
-        const turnPlayer = players.find(p => p.token === state.currentTurnId);
-        els.dialStatus.textContent = `Waiting on ${turnPlayer ? turnPlayer.pid : 'player'}`;
-      }
+      els.uiPlayers.textContent = `${connected.length}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
-      digestSysChat(chat);
+      digestBanter(chat);
       els.chatLog.innerHTML = chat.map(m =>
         `<div class="msg ${m.sender === 'SYS' ? 'sys' : ''}"><span class="who">${m.sender || 'SYS'}:</span><span>${m.text || ''}</span></div>`
       ).join('');
       els.chatLog.scrollTop = els.chatLog.scrollHeight;
+
+      const pending = state.pendingAttack;
+      const isDefender = Boolean(pending && pending.targetToken === token);
+      const isMyTurn = Boolean(state.started && !pending && state.currentTurnId === token);
+      els.led.classList.toggle('alert', isDefender);
+
+      if (!state.started) {
+        const readyCount = connected.filter(p => p.ready).length;
+        const meReady = Boolean(me && me.ready);
+        const pills = connected.map(p => `${p.pid}${p.ready ? `(${p.initiative ?? '✓'})` : ''}`).join(' ');
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;color:#38bdf8;font-weight:700;">READY ${readyCount}/${connected.length}</div>
+          <div style="font-size:10px;color:#cbd8e6;">${pills || 'Waiting...'}</div>
+          <button id="init-roll-btn" class="ui-btn primary" type="button" ${meReady ? 'disabled' : ''}>
+            ${meReady ? 'INITIATIVE SET' : 'Roll for Initiative'}
+          </button>
+          <div class="banter">${connected.length < 2 ? 'Need 2+ players to start.' : latestBanter}</div>
+        `;
+        document.getElementById('init-roll-btn')?.addEventListener('click', () => {
+          socket.emit('roll_initiative', { roomCode: currentRoom, token });
+        });
+        return;
+      }
+
+      if (pending) {
+        const atkVal = pending.rawRoll ?? '-';
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;font-weight:800;color:#fb7185;">${isDefender ? '! INCOMING ATTACK !' : `${pending.attackerPid} → ${pending.targetPid}`}</div>
+          <div class="wheel-container">
+            <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div id="w-atk" class="wheel-num">${atkVal}</div></div>
+            <div id="w-def-box" class="wheel-box def-box ${isDefender ? 'tappable' : ''}">
+              <div class="wheel-label">DEF</div>
+              <div id="w-def" class="wheel-num">${isDefender ? 'TAP' : '-'}</div>
+            </div>
+          </div>
+          <div class="banter">${isDefender ? 'Tap DEF to roll defense!' : 'Defender rolling...'}</div>
+        `;
+        if (isDefender) {
+          document.getElementById('w-def-box')?.addEventListener('click', () => {
+            if (isRollingAnim) return;
+            isRollingAnim = true;
+            spinNumber(document.getElementById('w-def'), Math.floor(Math.random() * 20) + 1, () => {
+              socket.emit('defend', { roomCode: currentRoom, token });
+              isRollingAnim = false;
+            });
+          });
+        }
+        return;
+      }
+
+      if (isMyTurn) {
+        const targets = connected.filter(p => p.token !== token && (p.hp ?? 0) > 0);
+        const targetBtns = targets.map(t =>
+          `<button class="ui-btn danger" data-target="${t.token}">${t.pid} (${t.hp})</button>`
+        ).join('');
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;color:#38bdf8;font-weight:800;">YOUR TURN • PICK TARGET</div>
+          <div class="target-grid">${targetBtns}</div>
+          <div class="banter">${latestBanter}</div>
+        `;
+        els.viewport.querySelectorAll('[data-target]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isRollingAnim) return;
+            const targetToken = btn.dataset.target;
+            isRollingAnim = true;
+            els.viewport.innerHTML = `
+              <div style="font-size:10px;color:#fb7185;font-weight:700;">ROLLING ATTACK...</div>
+              <div class="wheel-container">
+                <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div id="w-atk" class="wheel-num">?</div></div>
+                <div class="wheel-box def-box"><div class="wheel-label">DEF</div><div class="wheel-num">-</div></div>
+              </div>
+              <div class="banter">${latestBanter}</div>
+            `;
+            spinNumber(document.getElementById('w-atk'), Math.floor(Math.random() * 20) + 1, () => {
+              socket.emit('attack', { roomCode: currentRoom, token, targetToken });
+              isRollingAnim = false;
+            });
+          });
+        });
+        return;
+      }
+
+      const turnPlayer = players.find(p => p.token === state.currentTurnId);
+      els.viewport.innerHTML = `
+        <div style="font-size:10px;color:#94a3b8;font-weight:700;">${turnPlayer ? turnPlayer.pid : 'PLAYER'} TURN</div>
+        <div class="wheel-container">
+          <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div class="wheel-num">-</div></div>
+          <div class="wheel-box def-box"><div class="wheel-label">DEF</div><div class="wheel-num">-</div></div>
+        </div>
+        <div class="banter">${latestBanter}</div>
+      `;
     }
 
-    function triggerDefend() {
-      if (currentRoom && currentPendingTarget) socket.emit('defend', { roomCode: currentRoom, token });
-    }
-    els.defBoxBtn.addEventListener('click', triggerDefend);
-    els.defendBtn.addEventListener('click', triggerDefend);
-    els.attackBtn.addEventListener('click', () => {
-      if (currentRoom) socket.emit('attack', { roomCode: currentRoom, token });
-    });
-    els.startBtn.addEventListener('click', () => {
-      if (currentRoom) socket.emit('start_game', { roomCode: currentRoom, token });
-    });
     els.createForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.lobbyNameInput.value); });
     els.leaveBtn.addEventListener('click', () => {
       manualLeave = true;
