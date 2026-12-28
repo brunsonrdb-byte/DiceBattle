@@ -507,7 +507,11 @@ function handleAttack(socket, payload = {}) {
     dmg,
     rawRoll
   };
-
+  socket.emit('attack_roll_result', {
+    rawRoll,
+    dmg,
+    targetToken: target.token
+  });
   pushChat(room, 'SYS', `${atkLabel} rolled ${rawRoll} (DMG ${dmg}) against ${defLabel}!`);
   broadcastRoom(room);
 }
