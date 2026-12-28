@@ -941,7 +941,8 @@
       els.led?.classList.toggle('alert', isDefender);
 
       if (!els.viewport) return;
-
+      // Keep the dice visible while their animation finishes.
+      if (isRollingAnim) return;
       if (hazardModal && !isRollingAnim) {
         renderHazardGrid();
         return;
