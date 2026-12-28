@@ -533,6 +533,11 @@ function handleDefend(socket, payload = {}) {
   const defRoll = rollD20();
   const mitigation = Math.max(0, Math.floor(defRoll / 2) - defender.defPenalty);
   const reduced = Math.max(0, atk.dmg - mitigation);
+    socket.emit('defense_roll_result', {
+    rawRoll: defRoll,
+    mitigation,
+    damageTaken: reduced
+  });
   defender.hp = Math.max(0, defender.hp - reduced);
   if (defender.hp === 0) defender.alive = false;
 
