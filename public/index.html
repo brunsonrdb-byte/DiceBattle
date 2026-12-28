@@ -123,7 +123,6 @@
       font-size: 13px;
     }
 
-    /* Hardware Case + 240x240 Liquid Glass Display */
     .hardware-shell {
       background: linear-gradient(145deg, #1f2229, #121418);
       padding: 18px 18px 20px;
@@ -260,7 +259,6 @@
     .ui-btn.primary { background: var(--success); color: #042016; border-color: var(--success); }
     .ui-btn.danger { border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
 
-    /* Lobby Chat underneath */
     .chat-card {
       width: 100%;
       max-width: 520px;
@@ -372,27 +370,10 @@
     const STORAGE_ROOM_KEY = 'dice_room';
 
     const WITTY = {
-      hit: [
-        'Steel meets bone—solid strike!',
-        'Right past their guard. Ouch.',
-        'That’s gonna leave a bruise.',
-        'Calculated brutality.'
-      ],
-      block: [
-        'CLANG! Not today, pal.',
-        'Parried in midair. Sparks!',
-        'Shield rim saves the day.',
-        'Clean dodge—just wind.'
-      ],
-      close: [
-        'Shaved a hair off your eyebrow!',
-        'Inches from disaster.',
-        'Barely clipped the armor.'
-      ],
-      crit: [
-        'Armor shattered! Brace yourself!',
-        'Major wound incoming!'
-      ]
+      hit: ['Steel meets bone—solid strike!', 'Right past their guard. Ouch.', 'That’s gonna leave a bruise.', 'Calculated brutality.'],
+      block: ['CLANG! Not today, pal.', 'Parried in midair. Sparks!', 'Shield rim saves the day.', 'Clean dodge—just wind.'],
+      close: ['Shaved a hair off your eyebrow!', 'Inches from disaster.', 'Barely clipped the armor.'],
+      crit: ['Armor shattered! Brace yourself!', 'Major wound incoming!']
     };
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -484,11 +465,12 @@
     }
     function showScreen(which) {
       const inGame = which === 'game';
-      els.lobbyScreen.classList.toggle('active', !inGame);
-      els.gameScreen.classList.toggle('active', inGame);
+      els.lobbyScreen?.classList.toggle('active', !inGame);
+      els.gameScreen?.classList.toggle('active', inGame);
       renderLobbies();
     }
     function showBanner(el, msg) {
+      if (!el) return;
       if (!msg) { el.textContent = ''; el.classList.remove('show'); return; }
       el.textContent = msg;
       el.classList.add('show');
@@ -512,7 +494,8 @@
     }
     function renderLobbies() {
       const list = Array.isArray(latestLobbies) ? latestLobbies : [];
-      els.lobbyCountBadge.textContent = String(list.length);
+      if (els.lobbyCountBadge) els.lobbyCountBadge.textContent = String(list.length);
+      if (!els.lobbyList) return;
       if (!list.length) { els.lobbyList.innerHTML = '<div class="muted">No active lobbies yet.</div>'; return; }
       els.lobbyList.innerHTML = '';
       for (const room of list) {
@@ -545,28 +528,32 @@
       const me = players.find(p => p && p.token === token) || players[0];
       if (me) {
         if (me.token === token) myPid = me.pid || myPid;
-        els.uiHp.textContent = `HP: ${me.hp ?? 50}`;
-        els.uiAtkMod.textContent = `ATK PEN: -${me.atkPenalty ?? 0}`;
-        els.uiDefMod.textContent = `DEF PEN: -${me.defPenalty ?? 0}`;
+        if (els.uiHp) els.uiHp.textContent = `HP: ${me.hp ?? 50}`;
+        if (els.uiAtkMod) els.uiAtkMod.textContent = `ATK PEN: -${me.atkPenalty ?? 0}`;
+        if (els.uiDefMod) els.uiDefMod.textContent = `DEF PEN: -${me.defPenalty ?? 0}`;
       }
 
       const connected = players.filter(p => p && p.connected !== false);
       const countForBar = connected.length || players.length;
-      els.activeRoomTitle.textContent = state.roomCode;
-      els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
-      els.uiPlayers.textContent = `${countForBar}p`;
+      if (els.roomTitle) els.roomTitle.textContent = state.roomCode;
+      if (els.playerMeta) els.playerMeta.textContent = myPid ? `YOU: ${myPid}` : '';
+      if (els.uiPlayers) els.uiPlayers.textContent = `${countForBar}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
       digestBanter(chat);
-      els.chatLog.innerHTML = chat.map(m =>
-        `<div class="msg ${m.sender === 'SYS' ? 'sys' : ''}"><span class="who">${escapeHtml(m.sender || 'SYS')}:</span><span>${escapeHtml(m.text || '')}</span></div>`
-      ).join('');
-      els.chatLog.scrollTop = els.chatLog.scrollHeight;
+      if (els.chatLog) {
+        els.chatLog.innerHTML = chat.map(m =>
+          `<div class="msg ${m.sender === 'SYS' ? 'sys' : ''}"><span class="who">${escapeHtml(m.sender || 'SYS')}:</span><span>${escapeHtml(m.text || '')}</span></div>`
+        ).join('');
+        els.chatLog.scrollTop = els.chatLog.scrollHeight;
+      }
 
       const pending = state.pendingAttack || null;
       const isDefender = Boolean(pending && pending.targetToken === token);
       const isMyTurn = Boolean(state.started && !pending && state.currentTurnId === token);
-      els.led.classList.toggle('alert', isDefender);
+      els.led?.classList.toggle('alert', isDefender);
+
+      if (!els.viewport) return;
 
       if (!state.started) {
         const roster = connected.length ? connected : players;
@@ -657,8 +644,8 @@
       `;
     }
 
-    els.createForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.lobbyNameInput.value); });
-    els.leaveBtn.addEventListener('click', () => {
+    els.createForm?.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.lobbyNameInput?.value); });
+    els.leaveBtn?.addEventListener('click', () => {
       manualLeave = true;
       const roomToLeave = currentRoom;
       socket.emit('leave_lobby', { roomCode: roomToLeave, token });
@@ -666,12 +653,12 @@
       token = '';
       returnToLobbyScreen('You left the lobby.');
     });
-    els.chatForm.addEventListener('submit', (e) => {
+    els.chatForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const text = els.chatInput.value.trim();
+      const text = els.chatInput?.value.trim();
       if (!text || !currentRoom) return;
       socket.emit('chat', { roomCode: currentRoom, token, text });
-      els.chatInput.value = '';
+      if (els.chatInput) els.chatInput.value = '';
     });
 
     socket.on('connect', () => {
