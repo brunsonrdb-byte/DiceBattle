@@ -70,7 +70,30 @@ function listRoomsSummary() {
     connected: r.players.filter(p => p.connected).length
   }));
 }
+function removePlayerFromRoom(roomCode, { token, socketId } = {}, reason = 'left') {
+  const room = rooms.get(roomCode);
+  if (!room) return;
 
+  const before = room.players.length;
+  room.players = room.players.filter(p =>
+    (token ? p.token !== token : true) &&
+    (socketId ? p.socketId !== socketId : true)
+  );
+
+  if (room.players.length === before) return;
+
+  if (room.started && room.players.filter(p => p.connected).length < 2) {
+    room.started = false;
+    room.pendingAttack = null;
+    room.currentTurnIdx = 0;
+    pushChat(room, 'SYS', 'Match ended — waiting for another player.');
+  } else {
+    pushChat(room, 'SYS', `A player ${reason} ${roomCode}.`);
+  }
+
+  broadcastRoom(room);
+  io.emit('lobby_list', listRoomsSummary());
+}
 function broadcastRoom(room) {
   io.to(room.code).emit('state', {
     roomCode: room.code,
@@ -157,8 +180,13 @@ io.on('connection', (socket) => {
   socket.on('join_room', ({ roomCode, token }) => {
     const room = getOrCreateRoom(roomCode);
     const cleanToken = String(token || socket.id).slice(0, 32);
-
-    if (currentRoomCode && currentRoomCode !== room.code) {
+    for (const [otherCode, otherRoom] of rooms.entries()) {
+  if (otherCode !== room.code) {
+    removePlayerFromRoom(otherCode, { token: cleanToken }, 'switched from');
+    socket.leave(otherCode);
+  }
+}
+    if (currentRoomCode && currentRoom.code !== room.code) {
       socket.leave(currentRoomCode);
     }
 
