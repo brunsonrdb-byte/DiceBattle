@@ -814,7 +814,8 @@
       if (!sysMsgs.length) return;
       const latest = sysMsgs[sysMsgs.length - 1];
       const stamp = `${latest.t || ''}:${latest.text || ''}`;
-      if (stamp === lastSysStamp) return;
+            if (stamp === lastHazardStamp) return;
+      lastHazardStamp = stamp;
 
       const label = me.handle || me.pid;
       const match = String(latest.text || '').match(/^(\w+) rolled DEF \d+, took (\d+) DMG \((\d+) HP left\)\./);
