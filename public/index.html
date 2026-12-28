@@ -936,4 +936,165 @@
       const pending = state.pendingAttack || null;
       const isDefender = Boolean(pending && pending.targetToken === token);
       const isMyTurn = Boolean(state.started && !pending && state.currentTurnId === token);
-      els.led?.classList.toggle('alert',
+      els.led?.classList.toggle('alert', isDefender);
+
+      if (!els.viewport) return;
+
+      if (hazardModal && !isRollingAnim) {
+        renderHazardGrid();
+        return;
+      }
+
+      if (!state.started) {
+        const roster = connected.length ? connected : players;
+        const readyCount = roster.filter(p => p && p.ready).length;
+        const meReady = Boolean(me && me.ready);
+        const pills = roster.map(p => `${escapeHtml(p.handle || p.pid || 'P')}${p.ready ? `(${p.initiative ?? '✓'})` : ''}`).join(' ');
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;color:#38bdf8;font-weight:700;">READY ${readyCount}/${roster.length}</div>
+          <div style="font-size:10px;color:#cbd8e6;">${pills || 'Waiting...'}</div>
+          <button id="init-roll-btn" class="ui-btn primary" type="button" ${meReady ? 'disabled' : ''}>
+            ${meReady ? 'INITIATIVE SET' : 'Roll for Initiative'}
+          </button>
+          <div class="banter">${escapeHtml(roster.length < 2 ? 'Need 2+ players to start.' : latestBanter)}</div>
+        `;
+        document.getElementById('init-roll-btn')?.addEventListener('click', () => {
+          socket.emit('roll_initiative', { roomCode: currentRoom, token });
+        });
+        return;
+      }
+
+      if (pending) {
+        const atkVal = pending.rawRoll ?? '-';
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;font-weight:800;color:#fb7185;">${isDefender ? '! INCOMING ATTACK !' : `${escapeHtml(pending.attackerPid || 'P')} → ${escapeHtml(pending.targetPid || 'P')}`}</div>
+          <div class="wheel-container">
+            <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div id="w-atk" class="wheel-num">${escapeHtml(atkVal)}</div></div>
+            <div id="w-def-box" class="wheel-box def-box ${isDefender ? 'tappable' : ''}">
+              <div class="wheel-label">DEF</div>
+              <div id="w-def" class="wheel-num">${isDefender ? 'TAP' : '-'}</div>
+            </div>
+          </div>
+          <div class="banter">${escapeHtml(isDefender ? 'Tap DEF to roll defense!' : 'Defender rolling...')}</div>
+        `;
+        if (isDefender) {
+          document.getElementById('w-def-box')?.addEventListener('click', () => {
+            if (isRollingAnim) return;
+            isRollingAnim = true;
+            spinNumber(document.getElementById('w-def'), Math.floor(Math.random() * 20) + 1, () => {
+              socket.emit('defend', { roomCode: currentRoom, token });
+              isRollingAnim = false;
+            });
+          });
+        }
+        return;
+      }
+
+      if (isMyTurn) {
+        const roster = connected.length ? connected : players;
+        const targets = roster.filter(p => p.token !== token && (p.hp ?? 0) > 0);
+        const targetBtns = targets.map(t =>
+          `<button class="ui-btn danger" data-target="${escapeHtml(t.token)}">${escapeHtml(t.handle || t.pid)} (${escapeHtml(t.hp)})</button>`
+        ).join('');
+        els.viewport.innerHTML = `
+          <div style="font-size:10px;color:#38bdf8;font-weight:800;">YOUR TURN • PICK TARGET</div>
+          <div class="target-grid">${targetBtns}</div>
+          <div class="banter">${escapeHtml(latestBanter)}</div>
+        `;
+        els.viewport.querySelectorAll('[data-target]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isRollingAnim) return;
+            const targetToken = btn.dataset.target;
+            isRollingAnim = true;
+            els.viewport.innerHTML = `
+              <div style="font-size:10px;color:#fb7185;font-weight:700;">ROLLING ATTACK...</div>
+              <div class="wheel-container">
+                <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div id="w-atk" class="wheel-num">?</div></div>
+                <div class="wheel-box def-box"><div class="wheel-label">DEF</div><div class="wheel-num">-</div></div>
+              </div>
+              <div class="banter">${escapeHtml(latestBanter)}</div>
+            `;
+            spinNumber(document.getElementById('w-atk'), Math.floor(Math.random() * 20) + 1, () => {
+              socket.emit('attack', { roomCode: currentRoom, token, targetToken });
+              isRollingAnim = false;
+            });
+          });
+        });
+        return;
+      }
+
+      const turnPlayer = players.find(p => p.token === state.currentTurnId);
+      els.viewport.innerHTML = `
+        <div style="font-size:10px;color:#94a3b8;font-weight:700;">${escapeHtml(turnPlayer ? (turnPlayer.handle || turnPlayer.pid) : 'PLAYER')} TURN</div>
+        <div class="wheel-container">
+          <div class="wheel-box atk-box"><div class="wheel-label">ATK</div><div class="wheel-num">-</div></div>
+          <div class="wheel-box def-box"><div class="wheel-label">DEF</div><div class="wheel-num">-</div></div>
+        </div>
+        <div class="banter">${escapeHtml(latestBanter)}</div>
+      `;
+    }
+
+    els.createForm?.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.lobbyNameInput?.value); });
+    els.leaveBtn?.addEventListener('click', () => {
+      manualLeave = true;
+      const roomToLeave = currentRoom;
+      socket.emit('leave_lobby', { roomCode: roomToLeave, token });
+      sessionStorage.removeItem(STORAGE_TOKEN_KEY);
+      token = '';
+      returnToLobbyScreen('You left the lobby.');
+    });
+    els.chatForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = els.chatInput?.value.trim();
+      if (!text || !currentRoom) return;
+      socket.emit('chat', { roomCode: currentRoom, token, text });
+      if (els.chatInput) els.chatInput.value = '';
+    });
+
+    socket.on('connect', () => {
+      const savedRoom = sessionStorage.getItem(STORAGE_ROOM_KEY);
+      const savedToken = sessionStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedRoom && !manualLeave) {
+        currentRoom = savedRoom;
+        if (savedToken) token = savedToken;
+        socket.emit('join_room', { roomCode: savedRoom, token: token || undefined, handle: myHandle });
+      }
+    });
+    socket.on('assigned_id', (p) => {
+      if (p?.token) { token = p.token; sessionStorage.setItem(STORAGE_TOKEN_KEY, token); }
+      if (p?.pid) myPid = p.pid;
+      if (p?.handle) { myHandle = normalizeHandle(p.handle); localStorage.setItem(STORAGE_HANDLE_KEY, myHandle); renderHandleReels(); }
+      if (currentRoom && token) ensurePlayerGrid(currentRoom, token);
+    });
+    socket.on('lobby_list', (list) => { latestLobbies = Array.isArray(list) ? list : []; renderLobbies(); });
+    socket.on('state', (state) => {
+      try {
+        if (Array.isArray(state?.lobbies)) { latestLobbies = state.lobbies; renderLobbies(); }
+        if (!currentRoom || state.roomCode === currentRoom) renderState(state);
+      } catch (err) {
+        showBanner(els.gameBanner, `Render error: ${err?.message || err}`);
+      }
+    });
+    socket.on('room_closed', (p) => {
+      if (!p?.roomCode || p.roomCode === currentRoom) {
+        returnToLobbyScreen(`Lobby ${p?.roomCode || ''} closed (${p?.reason || 'expired'}).`);
+      }
+    });
+    socket.on('game_over', (p) => showBanner(els.gameBanner, `Match over — winner: ${p?.winner || 'NONE'}`));
+    socket.on('error_msg', (msg) => {
+      const text = String(msg || 'Error');
+      if (text.toLowerCase().includes('locked')) {
+        returnToLobbyScreen(text);
+        return;
+      }
+      showBanner(currentRoom ? els.gameBanner : els.lobbyBanner, text);
+    });
+
+    renderHandleReels();
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom) joinRoom(urlRoom);
+    else if (currentRoom && token) showScreen('game');
+    else showScreen('lobby');
+  </script>
+</body>
+</html>
