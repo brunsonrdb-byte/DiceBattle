@@ -9,13 +9,8 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-let game = {
-  started: false,
-  players: [],
-  turnOrder: [],
-  currentTurnIdx: 0,
-  pendingAttack: null
-};
+const rooms = new Map();
+const GRACE_MS = 25000;
 
 function generateCritGrid() {
   const cells = Array.from({ length: 36 }, () => ({ type: '.', hit: false }));
@@ -35,112 +30,234 @@ function generateCritGrid() {
   return cells;
 }
 
-function getPlayer(id) {
-  return game.players.find(p => p.id === id);
+function getOrCreateRoom(code) {
+  const clean = (code || 'LOBBY1').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10) || 'LOBBY1';
+  if (!rooms.has(clean)) {
+    rooms.set(clean, {
+      code: clean,
+      started: false,
+      players: [], // { token, socketId, pid, hp, atkPenalty, defPenalty, alive, connected, grid, dropTimer }
+      turnOrder: [],
+      currentTurnIdx: 0,
+      pendingAttack: null,
+      chat: []
+    });
+  }
+  return rooms.get(clean);
 }
 
-function getAlive() {
-  return game.players.filter(p => p.alive);
+function getAlive(room) {
+  return room.players.filter(p => p.alive);
 }
 
-function nextSlotLabel() {
-  let num = 1;
-  while (game.players.some(p => p.pid === `P${num}`)) num++;
-  return `P${num}`;
+function nextSlotLabel(room) {
+  let n = 1;
+  while (room.players.some(p => p.pid === `P${n}`)) n++;
+  return `P${n}`;
 }
 
-function broadcastState() {
-  io.emit('state', {
-    started: game.started,
-    players: game.players.map(p => ({
-      id: p.id,
+function pushChat(room, sender, text) {
+  const msg = String(text || '').trim().slice(0, 140);
+  if (!msg) return;
+  room.chat.push({ sender, text: msg, t: Date.now() });
+  if (room.chat.length > 30) room.chat.shift();
+}
+
+function broadcastRoom(room) {
+  io.to(room.code).emit('state', {
+    roomCode: room.code,
+    started: room.started,
+    players: room.players.map(p => ({
+      token: p.token,
       pid: p.pid,
-      name: p.name,
       hp: p.hp,
       atkPenalty: p.atkPenalty,
       defPenalty: p.defPenalty,
-      alive: p.alive
+      alive: p.alive,
+      connected: p.connected
     })),
-    currentTurnId: game.started ? game.turnOrder[game.currentTurnIdx] : null,
-    pendingAttack: game.pendingAttack
+    currentTurnId: room.started ? room.turnOrder[room.currentTurnIdx] : null,
+    pendingAttack: room.pendingAttack,
+    chat: room.chat
   });
 }
 
-function advanceTurn() {
-  const alive = getAlive();
+function advanceTurn(room) {
+  const alive = getAlive(room);
   if (alive.length <= 1) {
-    io.emit('game_over', { winner: alive[0] ? alive[0].pid : 'NONE' });
-    game.started = false;
-    game.pendingAttack = null;
-    broadcastState();
+    const winner = alive[0] ? alive[0].pid : 'NONE';
+    io.to(room.code).emit('game_over', { winner });
+    room.started = false;
+    room.pendingAttack = null;
+    broadcastRoom(room);
     return;
   }
+  let guard = 0;
   do {
-    game.currentTurnIdx = (game.currentTurnIdx + 1) % game.turnOrder.length;
-  } while (!getPlayer(game.turnOrder[game.currentTurnIdx])?.alive);
-  game.pendingAttack = null;
-  broadcastState();
+    room.currentTurnIdx = (room.currentTurnIdx + 1) % room.turnOrder.length;
+    guard++;
+  } while (!room.players.find(p => p.token === room.turnOrder[room.currentTurnIdx])?.alive && guard <= room.turnOrder.length);
+  room.pendingAttack = null;
+  broadcastRoom(room);
+}
+
+function removePlayerAndSplitHp(room, token, reason) {
+  const idx = room.players.findIndex(p => p.token === token);
+  if (idx === -1) return;
+  const dropped = room.players[idx];
+  if (dropped.dropTimer) clearTimeout(dropped.dropTimer);
+  room.players.splice(idx, 1);
+
+  if (room.started && dropped.alive && dropped.hp > 0) {
+    const alive = getAlive(room);
+    if (alive.length > 0) {
+      const share = Math.floor(dropped.hp / alive.length);
+      const rem = dropped.hp % alive.length;
+      alive.forEach(p => { p.hp += share; });
+      if (rem > 0) alive[Math.floor(Math.random() * alive.length)].hp += rem;
+    }
+  }
+
+  pushChat(room, 'SYS', `${dropped.pid} ${reason}.`);
+
+  const wasTurn = room.started && room.turnOrder[room.currentTurnIdx] === token;
+  room.turnOrder = room.turnOrder.filter(t => t !== token);
+  if (room.pendingAttack && (room.pendingAttack.attackerId === token || room.pendingAttack.defenderId === token)) {
+    room.pendingAttack = null;
+  }
+
+  if (room.players.length === 0) {
+    rooms.delete(room.code);
+    return;
+  }
+
+  if (wasTurn) {
+    if (room.currentTurnIdx >= room.turnOrder.length) room.currentTurnIdx = 0;
+    advanceTurn(room);
+  } else {
+    if (room.currentTurnIdx >= room.turnOrder.length) room.currentTurnIdx = 0;
+    broadcastRoom(room);
+  }
 }
 
 io.on('connection', (socket) => {
-  const pid = nextSlotLabel();
-  game.players.push({
-    id: socket.id,
-    pid,
-    name: pid,
-    hp: 50,
-    atkPenalty: 0,
-    defPenalty: 0,
-    alive: true,
-    grid: generateCritGrid()
+  let currentRoomCode = null;
+  let currentToken = null;
+
+  socket.on('join_room', ({ roomCode, token }) => {
+    const room = getOrCreateRoom(roomCode);
+    const cleanToken = String(token || socket.id).slice(0, 32);
+
+    if (currentRoomCode && currentRoomCode !== room.code) {
+      socket.leave(currentRoomCode);
+    }
+
+    currentRoomCode = room.code;
+    currentToken = cleanToken;
+    socket.join(room.code);
+
+    let player = room.players.find(p => p.token === cleanToken);
+    if (player) {
+      if (player.dropTimer) {
+        clearTimeout(player.dropTimer);
+        player.dropTimer = null;
+      }
+      player.socketId = socket.id;
+      player.connected = true;
+      pushChat(room, 'SYS', `${player.pid} reconnected.`);
+    } else {
+      player = {
+        token: cleanToken,
+        socketId: socket.id,
+        pid: nextSlotLabel(room),
+        hp: 50,
+        atkPenalty: 0,
+        defPenalty: 0,
+        alive: true,
+        connected: true,
+        grid: generateCritGrid(),
+        dropTimer: null
+      };
+      room.players.push(player);
+      pushChat(room, 'SYS', `${player.pid} joined ${room.code}.`);
+    }
+
+    socket.emit('assigned_id', { token: player.token, pid: player.pid, roomCode: room.code });
+    broadcastRoom(room);
   });
 
-  socket.emit('assigned_id', { id: socket.id, pid });
-  broadcastState();
+  socket.on('chat', (text) => {
+    if (!currentRoomCode || !currentToken) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room) return;
+    const player = room.players.find(p => p.token === currentToken);
+    if (!player) return;
+    pushChat(room, player.pid, text);
+    broadcastRoom(room);
+  });
+
+  socket.on('leave_lobby', () => {
+    if (!currentRoomCode || !currentToken) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room) return;
+    socket.leave(room.code);
+    removePlayerAndSplitHp(room, currentToken, 'left');
+    currentRoomCode = null;
+    currentToken = null;
+  });
 
   socket.on('start_game', () => {
-    if (game.players.length < 2) return;
-    game.started = true;
-    game.pendingAttack = null;
-    game.players.forEach(p => {
+    if (!currentRoomCode) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.players.length < 2) return;
+    room.started = true;
+    room.pendingAttack = null;
+    room.players.forEach(p => {
       p.hp = 50;
       p.atkPenalty = 0;
       p.defPenalty = 0;
       p.alive = true;
       p.grid = generateCritGrid();
     });
-    game.turnOrder = game.players.map(p => p.id).sort(() => Math.random() - 0.5);
-    game.currentTurnIdx = 0;
-    io.emit('game_started');
-    broadcastState();
+    room.turnOrder = room.players.map(p => p.token).sort(() => Math.random() - 0.5);
+    room.currentTurnIdx = 0;
+    pushChat(room, 'SYS', 'Match initiated.');
+    broadcastRoom(room);
   });
 
   socket.on('attack', ({ targetId }) => {
-    if (!game.started || game.pendingAttack) return;
-    const attacker = getPlayer(socket.id);
-    const defender = getPlayer(targetId);
+    if (!currentRoomCode || !currentToken) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || !room.started || room.pendingAttack) return;
+    if (room.turnOrder[room.currentTurnIdx] !== currentToken) return;
+
+    const attacker = room.players.find(p => p.token === currentToken);
+    const defender = room.players.find(p => p.token === targetId);
     if (!attacker || !defender || !defender.alive) return;
-    if (game.turnOrder[game.currentTurnIdx] !== socket.id) return;
 
     const rawRoll = Math.floor(Math.random() * 20) + 1;
     const atkRoll = Math.max(1, rawRoll - attacker.atkPenalty);
 
-    game.pendingAttack = {
-      attackerId: attacker.id,
+    room.pendingAttack = {
+      attackerId: attacker.token,
       attackerPid: attacker.pid,
-      defenderId: defender.id,
+      defenderId: defender.token,
       defenderPid: defender.pid,
       atkRoll
     };
-    io.emit('attack_rolled', game.pendingAttack);
-    broadcastState();
+    io.to(room.code).emit('attack_rolled', room.pendingAttack);
+    broadcastRoom(room);
   });
 
   socket.on('defend', () => {
-    if (!game.pendingAttack || game.pendingAttack.defenderId !== socket.id) return;
-    const { attackerId, defenderId, atkRoll } = game.pendingAttack;
-    const attacker = getPlayer(attackerId);
-    const defender = getPlayer(defenderId);
+    if (!currentRoomCode || !currentToken) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || !room.pendingAttack || room.pendingAttack.defenderId !== currentToken) return;
+
+    const { attackerId, defenderId, atkRoll } = room.pendingAttack;
+    const attacker = room.players.find(p => p.token === attackerId);
+    const defender = room.players.find(p => p.token === defenderId);
+    if (!attacker || !defender) return;
 
     const rawDef = Math.floor(Math.random() * 20) + 1;
     const defRoll = Math.max(1, rawDef - defender.defPenalty);
@@ -177,7 +294,7 @@ io.on('connection', (socket) => {
       }
     }
 
-    io.emit('combat_result', {
+    io.to(room.code).emit('combat_result', {
       attackerPid: attacker.pid,
       defenderPid: defender.pid,
       atkRoll,
@@ -187,36 +304,27 @@ io.on('connection', (socket) => {
     });
 
     setTimeout(() => {
-      advanceTurn();
+      if (rooms.has(room.code)) advanceTurn(room);
     }, crit ? 5200 : 2800);
   });
 
   socket.on('disconnect', () => {
-    const idx = game.players.findIndex(p => p.id === socket.id);
-    if (idx === -1) return;
-    const dropped = game.players[idx];
-    game.players.splice(idx, 1);
+    if (!currentRoomCode || !currentToken) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room) return;
+    const player = room.players.find(p => p.token === currentToken);
+    if (!player) return;
 
-    if (game.started && dropped.alive && dropped.hp > 0) {
-      const alive = getAlive();
-      if (alive.length > 0) {
-        const share = Math.floor(dropped.hp / alive.length);
-        const remainder = dropped.hp % alive.length;
-        alive.forEach(p => { p.hp += share; });
-        if (remainder > 0) {
-          const lucky = alive[Math.floor(Math.random() * alive.length)];
-          lucky.hp += remainder;
-        }
+    player.connected = false;
+    broadcastRoom(room);
+
+    player.dropTimer = setTimeout(() => {
+      if (!rooms.has(room.code)) return;
+      const stillThere = room.players.find(p => p.token === currentToken);
+      if (stillThere && !stillThere.connected) {
+        removePlayerAndSplitHp(room, currentToken, 'timed out');
       }
-    }
-
-    if (game.started && game.turnOrder[game.currentTurnIdx] === socket.id) {
-      advanceTurn();
-    } else {
-      game.turnOrder = game.turnOrder.filter(id => id !== socket.id);
-      if (game.currentTurnIdx >= game.turnOrder.length) game.currentTurnIdx = 0;
-      broadcastState();
-    }
+    }, GRACE_MS);
   });
 });
 
