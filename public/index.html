@@ -937,7 +937,9 @@
       if (els.uiPlayers) els.uiPlayers.textContent = `${countForBar}p`;
 
       const chat = Array.isArray(state.chat) ? state.chat : [];
-      maybeTriggerHazardFromChat(chat, me);
+          if (!isRollingAnim) {
+        maybeTriggerHazardFromChat(chat, me);
+      }
       digestBanter(chat);
       if (els.chatLog) {
         els.chatLog.innerHTML = chat.map(m =>
