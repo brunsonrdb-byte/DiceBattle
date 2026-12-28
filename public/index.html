@@ -1016,10 +1016,14 @@
               </div>
               <div class="banter">${escapeHtml(latestBanter)}</div>
             `;
-            spinNumber(document.getElementById('w-atk'), Math.floor(Math.random() * 20) + 1, () => {
-              socket.emit('attack', { roomCode: currentRoom, token, targetToken });
-              isRollingAnim = false;
+                        waitingForAttackRoll = true;
+
+            socket.emit('attack', {
+              roomCode: currentRoom,
+              token,
+              targetToken
             });
+        
           });
         });
         return;
