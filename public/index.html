@@ -317,7 +317,7 @@ socket.on('defense_roll_result', r => {
   if (!resultView || resultView.title !== 'DEFENSE ROLL') return;
   resultView.def = r.defenseValue;
   resultView.subtitle = `Raw ${r.rawRoll} vs ATK ${r.attackValue} => ${r.damageTaken} DMG`;
-  spin('defenseNumber', r.defenseValue, r.dieSides, () => {}, 2200);
+  spin('defenseNumber', r.defenseValue, r.dieSides, () => {}, 3000);
 });
 socket.on('error_msg', s => {
   notice(String(s));
