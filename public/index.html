@@ -114,6 +114,12 @@
     border: 1px solid rgba(34,211,238,0.4); border-radius: 8px;
     padding: 5px 8px; font-family: inherit; font-size: 11px; font-weight: 700;
   }
+  .lobby-list { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 54px; overflow-y: auto; margin: 4px 0; }
+.lobby-chip {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(34,211,238,0.3);
+  color: var(--text); border-radius: 7px; padding: 3px 6px; font-size: 8px; cursor: pointer;
+}
+.lobby-chip.active { border-color: var(--mint); color: var(--mint); }
   .crit-grid { display: grid; grid-template-columns: repeat(6, 26px); grid-template-rows: repeat(6, 22px); gap: 3px; margin-top: 6px; }
   .grid-cell {
     background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 4px;
@@ -201,6 +207,7 @@ let currentRoom = (urlRoom || sessionStorage.getItem('dice_room') || 'LOBBY1').t
 let myPid = '--';
 let critTimer = null;
 let critInterval = null;
+let latestLobbies = [];
 
 function setLed(on) { document.getElementById('led').classList.toggle('alert', on); }
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -222,8 +229,12 @@ socket.on('assigned_id', ({ pid, roomCode }) => {
   currentRoom = roomCode;
   document.getElementById('id-tag').textContent = `ROOM: ${roomCode} • YOU: ${pid}`;
 });
+socket.on('lobby_list', (list) => {
+  latestLobbies = Array.isArray(list) ? list : [];
+});  
 
 socket.on('state', (state) => {
+  if (state.lobbies) latestLobbies = state.lobbies;
   const me = state.players.find(p => p.token === savedToken);
   const alive = state.players.filter(p => p.alive);
   if (me) {
@@ -243,9 +254,13 @@ socket.on('state', (state) => {
     clearCritAnim();
     setLed(false);
     const list = state.players.map(p => `${p.pid}${p.connected ? '' : '(DC)'}${p.token === savedToken ? '*' : ''}`).join(' ');
+    const chips = (latestLobbies.length ? latestLobbies : [{ code: state.roomCode, players: state.players.length, started: state.started }])
+  .map(l => `<button class="lobby-chip ${l.code === state.roomCode ? 'active' : ''}" data-action="join-room" data-room="${escapeHtml(l.code)}">${escapeHtml(l.code)} (${l.players})${l.started ? '•LIVE' : ''}</button>`)
+  .join('');
     vp.innerHTML = `
       <div class="status-line" style="color:var(--cyan);">LOBBY ${state.roomCode}</div>
       <div class="sub-line">${list || 'EMPTY'}</div>
+      <div class="lobby-list">${chips}</div>
       <div class="btn-grid">
         <input id="room-input" class="room-input" value="${state.roomCode}" maxlength="10">
         <button class="ui-btn" data-action="join">JOIN</button>
@@ -384,8 +399,10 @@ vp.addEventListener('click', (e) => {
   if (!el) return;
   const action = el.getAttribute('data-action');
   if (action === 'join') {
-    const val = document.getElementById('room-input')?.value || 'LOBBY1';
+const val = document.getElementById('room-input')?.value || 'LOBBY1';
     joinRoom(val);
+  } else if (action === 'join-room') {
+  joinRoom(el.getAttribute('data-room'));    
   } else if (action === 'start') {
     socket.emit('start_game');
   } else if (action === 'attack') {
